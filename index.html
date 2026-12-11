@@ -443,9 +443,33 @@ function marcarActivo() {
   for (var i = 0; i < filas.length; i++) filas[i].className = (+filas[i].getAttribute('data-i') === actual) ? 'res activo' : 'res';
 }
 
-function obtenerAudio(item, ok, falla) {
-  if (item.fuente === 'piped') {
-    pedirJSON(item.srv + '/streams/' + item.id, function (d) {
+// Prueba la misma canción en todos los servidores (primero el que encontró la canción) hasta que uno entregue el audio.
+function obtenerAudio(item, ok, falla, avance) {
+  var cand = [{ fuente: item.fuente, srv: item.srv }];
+  var tipos = ['piped', 'invidious'];
+  for (var t = 0; t < tipos.length; t++) {
+    var lst = ordenServidores(tipos[t]);
+    for (var k = 0; k < lst.length; k++) {
+      if (!(tipos[t] === item.fuente && lst[k] === item.srv)) cand.push({ fuente: tipos[t], srv: lst[k] });
+    }
+  }
+  var i = 0, errores = [];
+  function siguiente() {
+    if (i >= cand.length) { falla(errores.join(', ')); return; }
+    var c = cand[i++];
+    if (avance) avance(i, cand.length);
+    audioDesde(c.fuente, c.srv, item.id, function (url) {
+      guardar('srv_' + c.fuente, c.srv);
+      // Se entrega también "siguiente" por si el audio no logra sonar desde este servidor
+      ok(url, function () { errores.push('audio no cargó'); siguiente(); });
+    }, function (err) { errores.push(err); siguiente(); });
+  }
+  siguiente();
+}
+
+function audioDesde(fuente, srv, id, ok, falla) {
+  if (fuente === 'piped') {
+    pedirJSON(srv + '/streams/' + id, function (d) {
       var mejor = null;
       for (var i = 0; i < (d.audioStreams || []).length; i++) {
         var a = d.audioStreams[i];
@@ -455,14 +479,14 @@ function obtenerAudio(item, ok, falla) {
       if (mejor) ok(mejor.url); else falla('sin audio compatible');
     }, falla, 12000);
   } else {
-    pedirJSON(item.srv + '/api/v1/videos/' + item.id + '?local=true', function (d) {
+    pedirJSON(srv + '/api/v1/videos/' + id + '?local=true', function (d) {
       var mejor = null;
       for (var i = 0; i < (d.adaptiveFormats || []).length; i++) {
         var a = d.adaptiveFormats[i];
         if ((a.type || '').indexOf('audio/mp4') === 0 && (!mejor || +a.bitrate > +mejor.bitrate)) mejor = a;
       }
       if (!mejor) { falla('sin audio compatible'); return; }
-      ok(mejor.url.charAt(0) === '/' ? item.srv + mejor.url : mejor.url);
+      ok(mejor.url.charAt(0) === '/' ? srv + mejor.url : mejor.url);
     }, falla, 12000);
   }
 }
@@ -473,18 +497,34 @@ function reproducir(i) {
   marcarActivo();
   var item = lista[i];
   $('sonando').innerHTML = 'Cargando: ' + esc(item.titulo);
-  obtenerAudio(item, function (url) {
+  reintento = null;
+  obtenerAudio(item, function (url, siguienteServidor) {
     if (actual !== i) return;
+    reintento = function () { if (actual === i) siguienteServidor(); };
     audio.src = url;
     var p = audio.play();
-    if (p && p.then) p.then(null, function () { $('sonando').innerHTML = 'Toca ▶︎ para escuchar: ' + esc(item.titulo); });
+    if (p && p.then) p.then(null, function (e) {
+      if (e && e.name === 'NotAllowedError') $('sonando').innerHTML = 'Toca ▶︎ para escuchar: ' + esc(item.titulo);
+    });
     $('sonando').innerHTML = esc(item.titulo);
   }, function (err) {
     if (actual !== i) return;
-    $('sonando').innerHTML = '<span class="error">No se pudo reproducir (' + esc(err) + '). Pasando a la siguiente…</span>';
-    setTimeout(function () { if (actual === i) reproducir(i + 1); }, 1500);
+    reintento = null;
+    // Ningún servidor pudo entregar esta canción: no se salta a otra, para no quedar en un ciclo de errores.
+    $('sonando').innerHTML = '<span class="error">Ningún servidor pudo entregar el audio (' + esc(err) + '). Prueba otra canción en unos minutos.</span>';
+  }, function (n, total) {
+    if (actual === i && n > 1) $('sonando').innerHTML = 'Probando servidor ' + n + ' de ' + total + '…';
   });
 }
+
+var reintento = null;
+// Si el audio no logra cargar desde el servidor elegido, se prueba el siguiente
+audio.addEventListener('error', function () {
+  if (esSilencio() || !reintento) return;
+  var r = reintento; reintento = null;
+  r();
+}, false);
+audio.addEventListener('playing', function () { reintento = null; }, false);
 
 $('btnPlay').addEventListener('click', function () {
   if (!audio.src || audio.src === SILENCIO) { if (lista.length) reproducir(actual < 0 ? 0 : actual); return; }
