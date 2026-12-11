@@ -43,7 +43,7 @@
   /* Reloj */
   #reloj { padding: 14px 18px 16px; }
   #hora { display: inline-block; white-space: nowrap; font-size: var(--hora); font-weight: 200; line-height: .95; letter-spacing: -4px; }
-  #fecha { font-size: 22px; color: var(--suave); margin-top: 6px; }
+  #fecha { font-size: 26px; color: var(--suave); margin-bottom: 4px; padding-right: 40px; }
   #btnTema { position: absolute; top: 8px; right: 8px; }
 
   /* Clima */
@@ -60,6 +60,11 @@
   .dia .mx { font-size: 17px; }
   .dia .mn { font-size: 15px; color: var(--muted); }
   .dia .ll { font-size: 12px; color: var(--acento); margin-top: 2px; }
+  #clima { overflow: hidden; }
+  .recs { margin-top: 16px; border-top: 1px solid var(--linea); padding-top: 12px; }
+  .recs .titulo { margin-bottom: 8px; }
+  .rec { font-size: 16px; line-height: 1.3; color: var(--suave); margin-bottom: 8px; padding-left: 30px; position: relative; }
+  .rec .ri { position: absolute; left: 0; top: -1px; font-size: 19px; }
 
   /* Agenda */
   #agenda { -webkit-flex-grow: var(--agenda); flex-grow: var(--agenda); -webkit-flex-basis: 0; flex-basis: 0; min-height: 0; overflow: hidden; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
@@ -176,8 +181,8 @@
   <div id="izq" class="col">
     <div id="reloj" class="card">
       <button id="btnTema" class="icono" type="button" aria-label="Ajustes">⚙️</button>
-      <div id="hora">--:--</div>
       <div id="fecha"></div>
+      <div id="hora">--:--</div>
     </div>
     <div id="clima" class="card">
       <div class="titulo" id="climaTitulo">Clima</div>
@@ -196,7 +201,7 @@
     <div id="musica" class="card">
       <div id="ytCaja"><div id="ytPlayer"></div></div>
       <div id="infoMusica">
-        <div id="sonando">Toca 🔍 para buscar música<span id="version">v7.1</span></div>
+        <div id="sonando">Toca 🔍 para buscar música<span id="version">v8</span></div>
         <div id="barra"><div id="progreso"></div></div>
       </div>
       <button id="btnCerrar" type="button" class="sec" aria-label="Cerrar reproductor">✕</button>
@@ -367,7 +372,7 @@ function codigo(c) { return CODIGOS[c] || ['🌡', '']; }
 function cargarClima() {
   var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + CONFIG.lat + '&longitude=' + CONFIG.lon +
     '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m' +
-    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max' +
+    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,wind_speed_10m_max' +
     '&timezone=' + encodeURIComponent(CONFIG.zonaHoraria) + '&forecast_days=6';
   $('climaTitulo').innerHTML = 'Clima · ' + esc(CONFIG.ciudad);
   pedirJSON(url, function (d) {
@@ -390,12 +395,53 @@ function cargarClima() {
         '</div>';
     }
     html += '</div>';
+    var recs = recomendaciones(c, dd);
+    if (recs.length) {
+      html += '<div class="recs"><div class="titulo">Recomendaciones</div>';
+      for (var r = 0; r < recs.length; r++) html += '<div class="rec"><span class="ri">' + recs[r][0] + '</span>' + recs[r][1] + '</div>';
+      html += '</div>';
+    }
     $('climaCuerpo').className = '';
     $('climaCuerpo').innerHTML = html;
   }, function (err) {
     $('climaCuerpo').className = 'estado error';
     $('climaCuerpo').innerHTML = 'No se pudo cargar el clima (' + esc(err) + '). Reintento en unos minutos.';
   });
+}
+
+// Consejos simples a partir del pronóstico de hoy (índice 0) y mañana (índice 1). Muestra como máximo 4.
+function recomendaciones(c, dd) {
+  var out = [];
+  var hora = new Date().getHours();
+  var max = dd.temperature_2m_max[0], min = dd.temperature_2m_min[0];
+  var lluvia = dd.precipitation_probability_max ? dd.precipitation_probability_max[0] : 0;
+  var lluviaMan = dd.precipitation_probability_max ? dd.precipitation_probability_max[1] : 0;
+  var uv = dd.uv_index_max ? dd.uv_index_max[0] : null;
+  var viento = dd.wind_speed_10m_max ? dd.wind_speed_10m_max[0] : c.wind_speed_10m;
+  var cod = dd.weather_code[0];
+
+  if (lluvia >= 50 || (cod >= 61 && cod <= 82)) out.push(['☂️', 'Hoy se espera lluvia: lleva paraguas.']);
+  else if (lluvia >= 25) out.push(['🌂', 'Podría llover (' + lluvia + '%): ten un paraguas a mano.']);
+
+  if (max >= 32) out.push(['🥵', 'Mucho calor (máx. ' + Math.round(max) + '°): hidrátate y evita el sol entre 12 y 17 h.']);
+  else if (max >= 27) out.push(['👕', 'Día caluroso: ropa ligera y una botella de agua.']);
+
+  if (min <= 3) out.push(['🧤', 'Mañana muy fría (mín. ' + Math.round(min) + '°): abrígate bien si sales temprano.']);
+  else if (min <= 8) out.push(['🧥', 'Mañana fresca: lleva una chaqueta.']);
+
+  if (max - min >= 15 && out.length < 4) out.push(['🌡', 'Mucha diferencia entre mañana y tarde (' + Math.round(min) + '° a ' + Math.round(max) + '°): vístete en capas.']);
+
+  if (uv != null && hora < 17) {
+    if (uv >= 8) out.push(['🧴', 'Índice UV muy alto (' + Math.round(uv) + '): bloqueador, gorro y lentes de sol.']);
+    else if (uv >= 6) out.push(['🧴', 'Índice UV alto (' + Math.round(uv) + '): usa bloqueador.']);
+  }
+
+  if (viento >= 35) out.push(['💨', 'Viento fuerte (hasta ' + Math.round(viento) + ' km/h): asegura lo que esté en el balcón o patio.']);
+
+  if (lluviaMan >= 50 && lluvia < 50) out.push(['📅', 'Mañana se espera lluvia: tenlo en cuenta para tus planes.']);
+
+  if (!out.length) out.push(['👌', 'Clima agradable: buen día para estar al aire libre.']);
+  return out.slice(0, 4);
 }
 
 /* ---------- Agenda (Google Calendar vía Apps Script, JSONP) ---------- */
