@@ -74,6 +74,10 @@
   #reproductor { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin-top: 10px; border-top: 1px solid #26313a; padding-top: 10px; }
   #sonando { -webkit-flex: 1; flex: 1; font-size: 15px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #b8c4cd; }
   #reproductor button { width: 54px; padding: 10px 0; font-size: 20px; }
+  #ytCaja { display: none; width: 112px; height: 63px; margin-right: 12px; border-radius: 6px; overflow: hidden; background: #000; -webkit-flex-shrink: 0; flex-shrink: 0; }
+  #ytCaja.visible { display: block; }
+  #ytCaja iframe { width: 112px; height: 63px; border: 0; }
+  #version { float: right; text-transform: none; letter-spacing: 0; color: #4a5866; }
   #barra { height: 4px; background: #26313a; border-radius: 2px; margin-top: 8px; }
   #progreso { height: 4px; width: 0; background: #6fb3e0; border-radius: 2px; }
 
@@ -109,13 +113,14 @@
       <div id="eventos" class="estado">Cargando…</div>
     </div>
     <div id="musica" class="card">
-      <div class="titulo">Música</div>
+      <div class="titulo">Música <span id="version">v3</span></div>
       <form id="buscador">
         <input id="q" type="search" placeholder="Buscar en YouTube…" autocomplete="off" autocorrect="off">
         <button type="submit">Buscar</button>
       </form>
       <div id="resultados" class="estado">Busca una canción, artista o podcast.</div>
       <div id="reproductor">
+        <div id="ytCaja"><div id="ytPlayer"></div></div>
         <div id="sonando">—</div>
         <button id="btnPlay" type="button">▶︎</button>
         <button id="btnSig" type="button">⏭︎</button>
@@ -153,9 +158,14 @@ var CONFIG = {
   ],
   invidious: [
     'https://inv.nadeko.net',
-    'https://yewtu.be',
-    'https://invidious.nerdvpn.de'
+    'https://invidious.nerdvpn.de',
+    'https://yt.chocolatemoo53.com',
+    'https://invidious.tiekoetter.com'
   ],
+
+  // Si ningún servidor entrega el audio, se usa el reproductor oficial de YouTube (pequeño, en la esquina).
+  // Pon true para usar SIEMPRE el reproductor oficial y saltarse los servidores.
+  soloYouTubeOficial: false,
 
   nocheDesde: 23,   // hora en que se atenúa la pantalla
   nocheHasta: 7,    // hora en que vuelve a brillo normal
@@ -498,8 +508,11 @@ function reproducir(i) {
   var item = lista[i];
   $('sonando').innerHTML = 'Cargando: ' + esc(item.titulo);
   reintento = null;
+  detenerYT();
+  if (CONFIG.soloYouTubeOficial || serversCaidos) { reproducirYT(item, i); return; }
   obtenerAudio(item, function (url, siguienteServidor) {
     if (actual !== i) return;
+    modo = 'audio';
     reintento = function () { if (actual === i) siguienteServidor(); };
     audio.src = url;
     var p = audio.play();
@@ -510,8 +523,10 @@ function reproducir(i) {
   }, function (err) {
     if (actual !== i) return;
     reintento = null;
-    // Ningún servidor pudo entregar esta canción: no se salta a otra, para no quedar en un ciclo de errores.
-    $('sonando').innerHTML = '<span class="error">Ningún servidor pudo entregar el audio (' + esc(err) + '). Prueba otra canción en unos minutos.</span>';
+    // Ningún servidor pudo: se pasa al reproductor oficial de YouTube y se recuerda por 30 minutos
+    serversCaidos = true;
+    setTimeout(function () { serversCaidos = false; }, 30 * 60 * 1000);
+    reproducirYT(item, i);
   }, function (n, total) {
     if (actual === i && n > 1) $('sonando').innerHTML = 'Probando servidor ' + n + ' de ' + total + '…';
   });
@@ -526,7 +541,83 @@ audio.addEventListener('error', function () {
 }, false);
 audio.addEventListener('playing', function () { reintento = null; }, false);
 
+/* ---------- Respaldo: reproductor oficial de YouTube ---------- */
+var modo = 'audio';          // 'audio' (servidores) o 'yt' (reproductor oficial)
+var serversCaidos = false;
+var yt = null, ytListo = false, ytPendiente = null, ytCargando = false;
+
+function cargarYT(cb, falla) {
+  if (ytListo) { cb(); return; }
+  ytPendiente = cb;
+  if (ytCargando) return;
+  ytCargando = true;
+  var reloj = setTimeout(function () { if (!ytListo) { ytCargando = false; falla(); } }, 15000);
+  window.onYouTubeIframeAPIReady = function () {
+    yt = new YT.Player('ytPlayer', {
+      width: '112', height: '63',
+      playerVars: { playsinline: 1, controls: 0, rel: 0, modestbranding: 1, iv_load_policy: 3 },
+      events: {
+        onReady: function () {
+          clearTimeout(reloj); ytListo = true;
+          if (ytPendiente) { var c = ytPendiente; ytPendiente = null; c(); }
+        },
+        onStateChange: function (e) {
+          if (modo !== 'yt') return;
+          if (e.data === 1) { $('btnPlay').innerHTML = '❚❚'; if (actual >= 0) $('sonando').innerHTML = esc(lista[actual].titulo); }
+          if (e.data === 2) $('btnPlay').innerHTML = '▶︎';
+          if (e.data === 0 && actual + 1 < lista.length) reproducir(actual + 1);
+        },
+        onError: function (e) {
+          if (modo !== 'yt') return;
+          var msg = (e.data === 101 || e.data === 150) ? 'Este video no permite reproducirse fuera de YouTube.' : 'YouTube no pudo reproducirlo (código ' + e.data + ').';
+          $('sonando').innerHTML = '<span class="error">' + msg + ' Prueba otro resultado.</span>';
+        }
+      }
+    });
+  };
+  var s = document.createElement('script');
+  s.src = 'https://www.youtube.com/iframe_api';
+  s.onerror = function () { clearTimeout(reloj); ytCargando = false; falla(); };
+  document.body.appendChild(s);
+}
+
+function reproducirYT(item, i) {
+  modo = 'yt';
+  try { audio.pause(); } catch (e) {}
+  $('sonando').innerHTML = 'Cargando (reproductor de YouTube): ' + esc(item.titulo);
+  $('ytCaja').className = 'visible';
+  cargarYT(function () {
+    if (actual !== i || modo !== 'yt') return;
+    yt.loadVideoById(item.id);
+    // iOS puede bloquear el inicio automático: si a los 4 s no suena, se pide un toque
+    setTimeout(function () {
+      if (actual === i && modo === 'yt' && yt.getPlayerState && yt.getPlayerState() !== 1) {
+        $('sonando').innerHTML = 'Toca ▶︎ (o el video pequeño) para escuchar: ' + esc(item.titulo);
+      }
+    }, 4000);
+  }, function () {
+    if (actual !== i) return;
+    $('ytCaja').className = '';
+    $('sonando').innerHTML = '<span class="error">No hay servidores disponibles y el reproductor de YouTube no cargó en este iPad.</span>';
+  });
+}
+
+function detenerYT() {
+  if (ytListo && yt && yt.stopVideo) { try { yt.stopVideo(); } catch (e) {} }
+  if (!CONFIG.soloYouTubeOficial && !serversCaidos) $('ytCaja').className = '';
+}
+
+setInterval(function () {
+  if (modo !== 'yt' || !ytListo || !yt.getDuration) return;
+  var d = yt.getDuration(), t = yt.getCurrentTime();
+  $('progreso').style.width = (d ? (t / d) * 100 : 0) + '%';
+}, 1000);
+
 $('btnPlay').addEventListener('click', function () {
+  if (modo === 'yt' && ytListo) {
+    if (yt.getPlayerState() === 1) yt.pauseVideo(); else yt.playVideo();
+    return;
+  }
   if (!audio.src || audio.src === SILENCIO) { if (lista.length) reproducir(actual < 0 ? 0 : actual); return; }
   if (audio.paused) audio.play(); else audio.pause();
 }, false);
