@@ -88,9 +88,14 @@
 
   /* Reproductor compacto */
   #musica { margin-bottom: 0; padding: 10px 12px; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
-  #ytCaja { display: none; width: 96px; height: 54px; margin-right: 12px; border-radius: 6px; overflow: hidden; background: #000; -webkit-flex-shrink: 0; flex-shrink: 0; }
-  #ytCaja.visible { display: block; }
+  /* El reproductor de YouTube queda invisible detrás de la barra; solo aparece si iOS exige tocarlo para empezar */
+  #ytCaja { position: absolute; left: 12px; top: 50%; margin-top: -27px; width: 96px; height: 54px; border-radius: 6px; overflow: hidden;
+    opacity: 0; pointer-events: none; z-index: 0; }
+  #ytCaja.tocar { opacity: 1; pointer-events: auto; z-index: 3; box-shadow: 0 0 0 3px var(--acento); }
   #ytCaja iframe { width: 96px; height: 54px; border: 0; }
+  #musica.con-yt-visible #infoMusica { padding-left: 108px; }
+  #btnCerrar { display: none; }
+  #musica.activo #btnCerrar { display: block; }
   #infoMusica { -webkit-flex: 1; flex: 1; min-width: 0; padding-right: 8px; }
   #sonando { font-size: 15px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--suave); }
   #barra { height: 3px; background: var(--linea); border-radius: 2px; margin-top: 8px; }
@@ -177,9 +182,10 @@
     <div id="musica" class="card">
       <div id="ytCaja"><div id="ytPlayer"></div></div>
       <div id="infoMusica">
-        <div id="sonando">Toca 🔍 para buscar música<span id="version">v4</span></div>
+        <div id="sonando">Toca 🔍 para buscar música<span id="version">v5</span></div>
         <div id="barra"><div id="progreso"></div></div>
       </div>
+      <button id="btnCerrar" type="button" class="sec" aria-label="Cerrar reproductor">✕</button>
       <button id="btnBuscar" type="button" aria-label="Buscar">🔍</button>
       <button id="btnPlay" type="button" aria-label="Reproducir">▶︎</button>
       <button id="btnSig" type="button" aria-label="Siguiente">⏭︎</button>
@@ -638,7 +644,8 @@ audio.addEventListener('playing', function () { reintento = null; }, false);
 var modo = 'audio';          // 'audio' (servidores) o 'yt' (reproductor oficial)
 function servidoresCaidos() {
   var t = +(leer('servidoresCaidos') || 0);
-  return t && (new Date().getTime() - t) < 6 * 60 * 60 * 1000;
+  // Pasada 1 hora se vuelven a probar los servidores (sin anuncios) antes de usar YouTube
+  return t && (new Date().getTime() - t) < 60 * 60 * 1000;
 }
 var yt = null, ytListo = false, ytPendiente = null, ytCargando = false;
 
@@ -659,7 +666,7 @@ function cargarYT(cb, falla) {
         },
         onStateChange: function (e) {
           if (modo !== 'yt') return;
-          if (e.data === 1) { $('btnPlay').innerHTML = '❚❚'; if (actual >= 0) $('sonando').innerHTML = esc(lista[actual].titulo); }
+          if (e.data === 1) { $('btnPlay').innerHTML = '❚❚'; mostrarMiniYT(false); if (actual >= 0) $('sonando').innerHTML = esc(lista[actual].titulo); }
           if (e.data === 2) $('btnPlay').innerHTML = '▶︎';
           if (e.data === 0 && actual + 1 < lista.length) reproducir(actual + 1);
         },
@@ -680,28 +687,49 @@ function cargarYT(cb, falla) {
 function reproducirYT(item, i) {
   modo = 'yt';
   try { audio.pause(); } catch (e) {}
-  $('sonando').innerHTML = 'Cargando (reproductor de YouTube): ' + esc(item.titulo);
-  $('ytCaja').className = 'visible';
+  $('sonando').innerHTML = 'Cargando: ' + esc(item.titulo);
+  mostrarMiniYT(false);
   cargarYT(function () {
     if (actual !== i || modo !== 'yt') return;
     yt.loadVideoById(item.id);
-    // iOS puede bloquear el inicio automático: si a los 4 s no suena, se pide un toque
+    // iOS puede bloquear el inicio automático: si a los 5 s no suena, se muestra el recuadro para tocarlo una vez
     setTimeout(function () {
       if (actual === i && modo === 'yt' && yt.getPlayerState && yt.getPlayerState() !== 1) {
-        $('sonando').innerHTML = 'Toca ▶︎ (o el video pequeño) para escuchar: ' + esc(item.titulo);
+        mostrarMiniYT(true);
+        $('sonando').innerHTML = 'Toca el recuadro para empezar: ' + esc(item.titulo);
       }
-    }, 4000);
+    }, 5000);
   }, function () {
     if (actual !== i) return;
-    $('ytCaja').className = '';
+    mostrarMiniYT(false);
     $('sonando').innerHTML = '<span class="error">No hay servidores disponibles y el reproductor de YouTube no cargó en este iPad.</span>';
   });
 }
 
 function detenerYT() {
   if (ytListo && yt && yt.stopVideo) { try { yt.stopVideo(); } catch (e) {} }
-  if (!CONFIG.soloYouTubeOficial && !servidoresCaidos()) $('ytCaja').className = '';
+  mostrarMiniYT(false);
 }
+
+function mostrarMiniYT(si) {
+  $('ytCaja').className = si ? 'tocar' : '';
+  $('musica').className = 'card' + (actual >= 0 ? ' activo' : '') + (si ? ' con-yt-visible' : '');
+}
+
+// Botón ✕: detiene todo y deja la barra en reposo
+function cerrarReproductor() {
+  actual = -1;
+  reintento = null;
+  try { audio.pause(); audio.src = SILENCIO; } catch (e) {}
+  detenerYT();
+  modo = 'audio';
+  marcarActivo();
+  $('btnPlay').innerHTML = '▶︎';
+  $('progreso').style.width = '0';
+  $('sonando').innerHTML = 'Toca 🔍 para buscar música';
+  mostrarMiniYT(false);
+}
+$('btnCerrar').addEventListener('click', cerrarReproductor, false);
 
 setInterval(function () {
   if (modo !== 'yt' || !ytListo || !yt.getDuration) return;
