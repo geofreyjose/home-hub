@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Casa">
+<title>Panel Casa</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: #0f1418; color: #e8edf1;
+    font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    -webkit-user-select: none; -webkit-tap-highlight-color: rgba(0,0,0,0);
+    -webkit-text-size-adjust: 100%; overflow: hidden;
+  }
+  #app { display: -webkit-flex; display: flex; height: 100%; padding: 14px; }
+  .col { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; min-width: 0; }
+  #izq { width: 40%; padding-right: 14px; }
+  #der { width: 60%; }
+  .card { background: #182027; border-radius: 16px; padding: 16px 18px; margin-bottom: 14px; }
+  .titulo { font-size: 13px; text-transform: uppercase; letter-spacing: 1.5px; color: #8a9aa8; margin-bottom: 10px; }
+  .estado { font-size: 13px; color: #8a9aa8; }
+  .error { color: #f0a36b; }
+
+  /* Reloj */
+  #hora { font-size: 76px; font-weight: 200; line-height: 1; letter-spacing: -2px; }
+  #fecha { font-size: 19px; color: #b8c4cd; margin-top: 6px; }
+
+  /* Clima */
+  #clima { -webkit-flex: 1; flex: 1; }
+  .ahora { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+  .ahora .ico { font-size: 60px; margin-right: 14px; }
+  .ahora .temp { font-size: 54px; font-weight: 300; }
+  .ahora .desc { font-size: 16px; color: #b8c4cd; }
+  .detalle { font-size: 14px; color: #8a9aa8; margin-top: 8px; }
+  .pron { display: -webkit-flex; display: flex; margin-top: 16px; border-top: 1px solid #26313a; padding-top: 12px; }
+  .dia { -webkit-flex: 1; flex: 1; text-align: center; }
+  .dia .n { font-size: 14px; color: #8a9aa8; text-transform: capitalize; }
+  .dia .i { font-size: 30px; margin: 6px 0; }
+  .dia .mx { font-size: 17px; }
+  .dia .mn { font-size: 15px; color: #8a9aa8; }
+  .dia .ll { font-size: 12px; color: #6fb3e0; margin-top: 2px; }
+
+  /* Agenda */
+  #agenda { -webkit-flex: 1; flex: 1; overflow: hidden; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+  #eventos { overflow-y: auto; -webkit-overflow-scrolling: touch; -webkit-flex: 1; flex: 1; }
+  .grupo { font-size: 14px; color: #6fb3e0; margin: 10px 0 4px; }
+  .grupo:first-child { margin-top: 0; }
+  .ev { display: -webkit-flex; display: flex; padding: 7px 0; border-bottom: 1px solid #222c34; font-size: 17px; }
+  .ev .h { width: 96px; color: #8a9aa8; -webkit-flex-shrink: 0; flex-shrink: 0; font-size: 15px; padding-top: 1px; }
+  .ev .t { -webkit-flex: 1; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Música */
+  #musica { height: 52%; margin-bottom: 0; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+  form { display: -webkit-flex; display: flex; margin-bottom: 10px; }
+  #q {
+    -webkit-flex: 1; flex: 1; font-size: 17px; padding: 10px 14px; border-radius: 10px; border: 0;
+    background: #0f1418; color: #e8edf1; -webkit-appearance: none; -webkit-user-select: text;
+  }
+  button {
+    font-size: 17px; border: 0; border-radius: 10px; background: #2d6a96; color: #fff;
+    padding: 10px 16px; margin-left: 8px; -webkit-appearance: none;
+  }
+  #resultados { overflow-y: auto; -webkit-overflow-scrolling: touch; -webkit-flex: 1; flex: 1; }
+  .res { padding: 9px 6px; border-bottom: 1px solid #222c34; display: -webkit-flex; display: flex; }
+  .res.activo { background: #213342; border-radius: 8px; }
+  .res .rt { -webkit-flex: 1; flex: 1; overflow: hidden; }
+  .res .t1 { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .res .t2 { font-size: 13px; color: #8a9aa8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .res .d { font-size: 13px; color: #8a9aa8; padding-left: 8px; padding-top: 2px; }
+  #reproductor { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin-top: 10px; border-top: 1px solid #26313a; padding-top: 10px; }
+  #sonando { -webkit-flex: 1; flex: 1; font-size: 15px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #b8c4cd; }
+  #reproductor button { width: 54px; padding: 10px 0; font-size: 20px; }
+  #barra { height: 4px; background: #26313a; border-radius: 2px; margin-top: 8px; }
+  #progreso { height: 4px; width: 0; background: #6fb3e0; border-radius: 2px; }
+
+  /* Modo noche: atenúa la pantalla */
+  #velo { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: #000; opacity: 0; pointer-events: none; -webkit-transition: opacity 2s; transition: opacity 2s; }
+  body.noche #velo { opacity: 0.6; }
+
+  /* Vertical */
+  @media (orientation: portrait) {
+    #app { -webkit-flex-direction: column; flex-direction: column; }
+    #izq, #der { width: 100%; padding-right: 0; }
+    #izq { -webkit-flex: none; flex: none; }
+    #der { -webkit-flex: 1; flex: 1; min-height: 0; }
+    #hora { font-size: 60px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="izq" class="col">
+    <div class="card">
+      <div id="hora">--:--</div>
+      <div id="fecha"></div>
+    </div>
+    <div id="clima" class="card">
+      <div class="titulo" id="climaTitulo">Clima</div>
+      <div id="climaCuerpo" class="estado">Cargando…</div>
+    </div>
+  </div>
+  <div id="der" class="col">
+    <div id="agenda" class="card">
+      <div class="titulo">Agenda familiar</div>
+      <div id="eventos" class="estado">Cargando…</div>
+    </div>
+    <div id="musica" class="card">
+      <div class="titulo">Música</div>
+      <form id="buscador">
+        <input id="q" type="search" placeholder="Buscar en YouTube…" autocomplete="off" autocorrect="off">
+        <button type="submit">Buscar</button>
+      </form>
+      <div id="resultados" class="estado">Busca una canción, artista o podcast.</div>
+      <div id="reproductor">
+        <div id="sonando">—</div>
+        <button id="btnPlay" type="button">▶︎</button>
+        <button id="btnSig" type="button">⏭︎</button>
+      </div>
+      <div id="barra"><div id="progreso"></div></div>
+    </div>
+  </div>
+</div>
+<div id="velo"></div>
+<audio id="audio" preload="none"></audio>
+
+<script>
+/* =========================================================
+   CONFIGURACIÓN — cambia solo esta sección
+   ========================================================= */
+var CONFIG = {
+  ciudad: 'Santiago',
+  lat: -33.45,
+  lon: -70.66,
+  zonaHoraria: 'America/Santiago',
+
+  // URL de la app web de Google Apps Script (termina en /exec).
+  // La clave NO va aquí: va al final de la dirección del panel, así:
+  //   https://TU-USUARIO.github.io/panel-casa/#clave=TU-CLAVE
+  agendaUrl: '',
+  agendaDias: 14,
+
+  // Servidores para el audio de YouTube. Se prueban en orden; si uno falla, pasa al siguiente.
+  // Lista actualizada de Piped: https://github.com/TeamPiped/documentation/blob/main/content/docs/public-instances/index.md
+  // Lista de Invidious: https://docs.invidious.io/instances/
+  piped: [
+    'https://pipedapi.kavin.rocks',
+    'https://pipedapi.adminforge.de',
+    'https://api.piped.private.coffee'
+  ],
+  invidious: [
+    'https://inv.nadeko.net',
+    'https://yewtu.be',
+    'https://invidious.nerdvpn.de'
+  ],
+
+  nocheDesde: 23,   // hora en que se atenúa la pantalla
+  nocheHasta: 7,    // hora en que vuelve a brillo normal
+  recargaDiaria: 4  // hora en que la página se recarga sola (evita que se ponga lenta)
+};
+
+/* ========================================================= */
+
+var DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+var DIAS_LARGO = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+var MESES_LARGO = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+function $(id) { return document.getElementById(id); }
+function dos(n) { return n < 10 ? '0' + n : '' + n; }
+function esc(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function mismoDia(a, b) {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+function leerHash(nombre) {
+  var m = new RegExp('[#&]' + nombre + '=([^&]+)').exec(location.hash || '');
+  return m ? decodeURIComponent(m[1]) : null;
+}
+function guardar(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function leer(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+function pedirJSON(url, ok, falla, timeout) {
+  var x = new XMLHttpRequest();
+  var terminado = false;
+  x.open('GET', url, true);
+  x.timeout = timeout || 10000;
+  x.onload = function () {
+    if (terminado) return; terminado = true;
+    if (x.status >= 200 && x.status < 300) {
+      var d;
+      try { d = JSON.parse(x.responseText); } catch (e) { falla('respuesta no válida'); return; }
+      ok(d);
+    } else { falla('error ' + x.status); }
+  };
+  x.onerror = function () { if (!terminado) { terminado = true; falla('sin conexión'); } };
+  x.ontimeout = function () { if (!terminado) { terminado = true; falla('tiempo agotado'); } };
+  x.send();
+}
+
+/* ---------- Reloj ---------- */
+function actualizarReloj() {
+  var d = new Date();
+  $('hora').innerHTML = dos(d.getHours()) + ':' + dos(d.getMinutes());
+  var dl = DIAS_LARGO[d.getDay()];
+  $('fecha').innerHTML = dl.charAt(0).toUpperCase() + dl.slice(1) + ' ' + d.getDate() + ' de ' + MESES_LARGO[d.getMonth()];
+
+  var h = d.getHours();
+  var noche = CONFIG.nocheDesde > CONFIG.nocheHasta
+    ? (h >= CONFIG.nocheDesde || h < CONFIG.nocheHasta)
+    : (h >= CONFIG.nocheDesde && h < CONFIG.nocheHasta);
+  document.body.className = noche ? 'noche' : '';
+
+  if (h === CONFIG.recargaDiaria && d.getMinutes() === 0 && d.getSeconds() < 2 && audio.paused) {
+    location.reload();
+  }
+}
+
+/* ---------- Clima (Open-Meteo, sin clave) ---------- */
+var CODIGOS = {
+  0: ['☀️', 'Despejado'], 1: ['🌤', 'Mayormente despejado'], 2: ['⛅️', 'Parcialmente nublado'], 3: ['☁️', 'Nublado'],
+  45: ['🌫', 'Niebla'], 48: ['🌫', 'Niebla'],
+  51: ['🌦', 'Llovizna débil'], 53: ['🌦', 'Llovizna'], 55: ['🌧', 'Llovizna intensa'],
+  56: ['🌧', 'Llovizna helada'], 57: ['🌧', 'Llovizna helada'],
+  61: ['🌧', 'Lluvia débil'], 63: ['🌧', 'Lluvia'], 65: ['🌧', 'Lluvia intensa'],
+  66: ['🌧', 'Lluvia helada'], 67: ['🌧', 'Lluvia helada'],
+  71: ['🌨', 'Nieve débil'], 73: ['🌨', 'Nieve'], 75: ['❄️', 'Nieve intensa'], 77: ['🌨', 'Granizo fino'],
+  80: ['🌦', 'Chubascos'], 81: ['🌧', 'Chubascos'], 82: ['⛈', 'Chubascos fuertes'],
+  85: ['🌨', 'Chubascos de nieve'], 86: ['🌨', 'Chubascos de nieve'],
+  95: ['⛈', 'Tormenta'], 96: ['⛈', 'Tormenta con granizo'], 99: ['⛈', 'Tormenta con granizo']
+};
+function codigo(c) { return CODIGOS[c] || ['🌡', '']; }
+
+function cargarClima() {
+  var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + CONFIG.lat + '&longitude=' + CONFIG.lon +
+    '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m' +
+    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max' +
+    '&timezone=' + encodeURIComponent(CONFIG.zonaHoraria) + '&forecast_days=6';
+  $('climaTitulo').innerHTML = 'Clima · ' + esc(CONFIG.ciudad);
+  pedirJSON(url, function (d) {
+    var c = d.current, dd = d.daily, info = codigo(c.weather_code);
+    var html = '<div class="ahora"><div class="ico">' + info[0] + '</div><div>' +
+      '<div class="temp">' + Math.round(c.temperature_2m) + '°</div>' +
+      '<div class="desc">' + info[1] + '</div></div></div>' +
+      '<div class="detalle">Sensación ' + Math.round(c.apparent_temperature) + '° · Humedad ' +
+      c.relative_humidity_2m + '% · Viento ' + Math.round(c.wind_speed_10m) + ' km/h</div>' +
+      '<div class="pron">';
+    for (var i = 1; i < dd.time.length; i++) {
+      var p = dd.time[i].split('-');
+      var f = new Date(+p[0], +p[1] - 1, +p[2]);
+      var lluvia = dd.precipitation_probability_max ? dd.precipitation_probability_max[i] : null;
+      html += '<div class="dia"><div class="n">' + (i === 1 ? 'mañana' : DIAS[f.getDay()]) + '</div>' +
+        '<div class="i">' + codigo(dd.weather_code[i])[0] + '</div>' +
+        '<div class="mx">' + Math.round(dd.temperature_2m_max[i]) + '°</div>' +
+        '<div class="mn">' + Math.round(dd.temperature_2m_min[i]) + '°</div>' +
+        (lluvia != null && lluvia >= 20 ? '<div class="ll">💧' + lluvia + '%</div>' : '') +
+        '</div>';
+    }
+    html += '</div>';
+    $('climaCuerpo').className = '';
+    $('climaCuerpo').innerHTML = html;
+  }, function (err) {
+    $('climaCuerpo').className = 'estado error';
+    $('climaCuerpo').innerHTML = 'No se pudo cargar el clima (' + esc(err) + '). Reintento en unos minutos.';
+  });
+}
+
+/* ---------- Agenda (Google Calendar vía Apps Script, JSONP) ---------- */
+var claveAgenda = leerHash('clave') || leer('claveAgenda');
+if (leerHash('clave')) guardar('claveAgenda', leerHash('clave'));
+
+function cargarAgenda() {
+  var caja = $('eventos');
+  if (!CONFIG.agendaUrl || !claveAgenda) {
+    caja.className = 'estado';
+    caja.innerHTML = 'Agenda sin conectar. Sigue el paso 2 de la guía (Apps Script) y abre el panel con #clave=… al final de la dirección.';
+    return;
+  }
+  var nombre = 'cbAgenda' + new Date().getTime();
+  var s = document.createElement('script');
+  var limpio = false;
+  function limpiar() {
+    if (limpio) return; limpio = true;
+    try { delete window[nombre]; } catch (e) { window[nombre] = undefined; }
+    if (s.parentNode) s.parentNode.removeChild(s);
+  }
+  var reloj = setTimeout(function () {
+    limpiar();
+    caja.className = 'estado error';
+    caja.innerHTML = 'No se pudo cargar la agenda (tiempo agotado).';
+  }, 15000);
+  window[nombre] = function (d) {
+    clearTimeout(reloj); limpiar();
+    if (d.error) { caja.className = 'estado error'; caja.innerHTML = 'Agenda: ' + esc(d.error); return; }
+    pintarAgenda(d.events || []);
+  };
+  s.onerror = function () {
+    clearTimeout(reloj); limpiar();
+    caja.className = 'estado error';
+    caja.innerHTML = 'No se pudo cargar la agenda.';
+  };
+  s.src = CONFIG.agendaUrl + '?key=' + encodeURIComponent(claveAgenda) + '&days=' + CONFIG.agendaDias + '&callback=' + nombre;
+  document.body.appendChild(s);
+}
+
+function etiquetaDia(f) {
+  var hoy = new Date();
+  var man = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + 1);
+  if (mismoDia(f, hoy)) return 'Hoy';
+  if (mismoDia(f, man)) return 'Mañana';
+  var d = DIAS_LARGO[f.getDay()];
+  return d.charAt(0).toUpperCase() + d.slice(1) + ' ' + f.getDate() + ' ' + MESES[f.getMonth()];
+}
+
+function pintarAgenda(evs) {
+  var caja = $('eventos');
+  if (!evs.length) { caja.className = 'estado'; caja.innerHTML = 'Nada agendado en los próximos ' + CONFIG.agendaDias + ' días.'; return; }
+  evs.sort(function (a, b) { return new Date(a.start) - new Date(b.start); });
+  var html = '', ultimo = '', ahora = new Date();
+  for (var i = 0; i < evs.length; i++) {
+    var e = evs[i], ini = new Date(e.start), fin = new Date(e.end);
+    if (fin < ahora && !e.allDay) continue;
+    var dia = e.allDay && ini < ahora ? ahora : ini;
+    var et = etiquetaDia(dia);
+    if (et !== ultimo) { html += '<div class="grupo">' + et + '</div>'; ultimo = et; }
+    html += '<div class="ev"><div class="h">' + (e.allDay ? 'Todo el día' : dos(ini.getHours()) + ':' + dos(ini.getMinutes())) +
+      '</div><div class="t">' + esc(e.title) + (e.location ? ' <span class="estado">· ' + esc(e.location) + '</span>' : '') + '</div></div>';
+  }
+  caja.className = '';
+  caja.innerHTML = html || '<span class="estado">Nada pendiente.</span>';
+}
+
+/* ---------- Música (audio de YouTube vía Piped / Invidious) ---------- */
+var audio = $('audio');
+var lista = [];
+var actual = -1;
+var SILENCIO = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+var desbloqueado = false;
+
+// iOS solo deja reproducir audio después de un toque: "desbloqueamos" el reproductor en el primer toque.
+function desbloquear() {
+  if (desbloqueado) return;
+  desbloqueado = true;
+  try {
+    audio.src = SILENCIO;
+    var p = audio.play();
+    if (p && p.then) p.then(function () { if (audio.src === SILENCIO) audio.pause(); }, function () {});
+  } catch (e) {}
+}
+document.addEventListener('touchend', desbloquear, false);
+document.addEventListener('click', desbloquear, false);
+
+function ordenServidores(tipo) {
+  var base = CONFIG[tipo].slice(0), pref = leer('srv_' + tipo), i = base.indexOf(pref);
+  if (i > 0) { base.splice(i, 1); base.unshift(pref); }
+  return base;
+}
+
+function probar(servidores, armarUrl, procesar, ok, falla, tipo) {
+  var i = 0;
+  function siguiente(ultimoError) {
+    if (i >= servidores.length) { falla(ultimoError); return; }
+    var srv = servidores[i++];
+    pedirJSON(armarUrl(srv), function (d) {
+      var r;
+      try { r = procesar(d, srv); } catch (e) { r = null; }
+      if (r) { guardar('srv_' + tipo, srv); ok(r, srv); } else { siguiente('sin resultados'); }
+    }, siguiente, 9000);
+  }
+  siguiente('sin servidores');
+}
+
+function fmtDur(s) {
+  s = Math.round(s || 0);
+  if (!s) return '';
+  var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+  return (h ? h + ':' + dos(m) : m) + ':' + dos(x);
+}
+
+function buscar(q) {
+  var caja = $('resultados');
+  caja.className = 'estado';
+  caja.innerHTML = 'Buscando…';
+  // 1) Piped
+  probar(ordenServidores('piped'),
+    function (srv) { return srv + '/search?q=' + encodeURIComponent(q) + '&filter=videos'; },
+    function (d, srv) {
+      var out = [];
+      for (var i = 0; i < (d.items || []).length; i++) {
+        var it = d.items[i];
+        if (it.type && it.type !== 'stream') continue;
+        var m = /v=([^&]+)/.exec(it.url || '');
+        if (!m) continue;
+        out.push({ id: m[1], titulo: it.title, autor: it.uploaderName, dur: it.duration, fuente: 'piped', srv: srv });
+      }
+      return out.length ? out : null;
+    },
+    mostrarResultados,
+    function () {
+      // 2) Invidious si Piped falla
+      probar(ordenServidores('invidious'),
+        function (srv) { return srv + '/api/v1/search?q=' + encodeURIComponent(q) + '&type=video'; },
+        function (d, srv) {
+          var out = [];
+          for (var i = 0; i < d.length; i++) {
+            if (d[i].type !== 'video') continue;
+            out.push({ id: d[i].videoId, titulo: d[i].title, autor: d[i].author, dur: d[i].lengthSeconds, fuente: 'invidious', srv: srv });
+          }
+          return out.length ? out : null;
+        },
+        mostrarResultados,
+        function () {
+          caja.className = 'estado error';
+          caja.innerHTML = 'Ningún servidor respondió. Puede ser algo pasajero; si se repite, hay que actualizar la lista de servidores en CONFIG.';
+        }, 'invidious');
+    }, 'piped');
+}
+
+function mostrarResultados(r) {
+  lista = r; actual = -1;
+  var html = '';
+  for (var i = 0; i < r.length && i < 25; i++) {
+    html += '<div class="res" data-i="' + i + '"><div class="rt"><div class="t1">' + esc(r[i].titulo) +
+      '</div><div class="t2">' + esc(r[i].autor) + '</div></div><div class="d">' + fmtDur(r[i].dur) + '</div></div>';
+  }
+  var caja = $('resultados');
+  caja.className = '';
+  caja.innerHTML = html;
+}
+
+$('resultados').addEventListener('click', function (ev) {
+  var el = ev.target;
+  while (el && el !== this && !el.getAttribute('data-i')) el = el.parentNode;
+  if (el && el !== this) reproducir(+el.getAttribute('data-i'));
+}, false);
+
+function marcarActivo() {
+  var filas = $('resultados').getElementsByClassName('res');
+  for (var i = 0; i < filas.length; i++) filas[i].className = (+filas[i].getAttribute('data-i') === actual) ? 'res activo' : 'res';
+}
+
+function obtenerAudio(item, ok, falla) {
+  if (item.fuente === 'piped') {
+    pedirJSON(item.srv + '/streams/' + item.id, function (d) {
+      var mejor = null;
+      for (var i = 0; i < (d.audioStreams || []).length; i++) {
+        var a = d.audioStreams[i];
+        // Safari de iOS 12 reproduce AAC (audio/mp4), no Opus/WebM
+        if ((a.mimeType || '').indexOf('audio/mp4') === 0 && (!mejor || a.bitrate > mejor.bitrate)) mejor = a;
+      }
+      if (mejor) ok(mejor.url); else falla('sin audio compatible');
+    }, falla, 12000);
+  } else {
+    pedirJSON(item.srv + '/api/v1/videos/' + item.id + '?local=true', function (d) {
+      var mejor = null;
+      for (var i = 0; i < (d.adaptiveFormats || []).length; i++) {
+        var a = d.adaptiveFormats[i];
+        if ((a.type || '').indexOf('audio/mp4') === 0 && (!mejor || +a.bitrate > +mejor.bitrate)) mejor = a;
+      }
+      if (!mejor) { falla('sin audio compatible'); return; }
+      ok(mejor.url.charAt(0) === '/' ? item.srv + mejor.url : mejor.url);
+    }, falla, 12000);
+  }
+}
+
+function reproducir(i) {
+  if (i < 0 || i >= lista.length) return;
+  actual = i;
+  marcarActivo();
+  var item = lista[i];
+  $('sonando').innerHTML = 'Cargando: ' + esc(item.titulo);
+  obtenerAudio(item, function (url) {
+    if (actual !== i) return;
+    audio.src = url;
+    var p = audio.play();
+    if (p && p.then) p.then(null, function () { $('sonando').innerHTML = 'Toca ▶︎ para escuchar: ' + esc(item.titulo); });
+    $('sonando').innerHTML = esc(item.titulo);
+  }, function (err) {
+    if (actual !== i) return;
+    $('sonando').innerHTML = '<span class="error">No se pudo reproducir (' + esc(err) + '). Pasando a la siguiente…</span>';
+    setTimeout(function () { if (actual === i) reproducir(i + 1); }, 1500);
+  });
+}
+
+$('btnPlay').addEventListener('click', function () {
+  if (!audio.src || audio.src === SILENCIO) { if (lista.length) reproducir(actual < 0 ? 0 : actual); return; }
+  if (audio.paused) audio.play(); else audio.pause();
+}, false);
+$('btnSig').addEventListener('click', function () { if (lista.length) reproducir((actual + 1) % lista.length); }, false);
+
+function esSilencio() { return audio.src === SILENCIO; }
+audio.addEventListener('play', function () { if (!esSilencio()) $('btnPlay').innerHTML = '❚❚'; }, false);
+audio.addEventListener('pause', function () { $('btnPlay').innerHTML = '▶︎'; }, false);
+audio.addEventListener('ended', function () {
+  if (esSilencio()) return;
+  if (actual + 1 < lista.length) reproducir(actual + 1);
+}, false);
+audio.addEventListener('timeupdate', function () {
+  var pct = audio.duration ? (audio.currentTime / audio.duration) * 100 : 0;
+  $('progreso').style.width = pct + '%';
+}, false);
+
+$('buscador').addEventListener('submit', function (ev) {
+  ev.preventDefault();
+  var q = $('q').value.replace(/^\s+|\s+$/g, '');
+  $('q').blur();
+  if (q) buscar(q);
+}, false);
+
+/* ---------- Arranque ---------- */
+actualizarReloj();
+cargarClima();
+cargarAgenda();
+setInterval(actualizarReloj, 1000);
+setInterval(cargarClima, 30 * 60 * 1000);
+setInterval(cargarAgenda, 10 * 60 * 1000);
+</script>
+</body>
+</html>
