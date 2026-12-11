@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" class="tema-oscuro">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
@@ -8,81 +8,136 @@
 <meta name="apple-mobile-web-app-title" content="Casa">
 <title>Panel Casa</title>
 <style>
+  /* ---------- Temas (4 combinaciones) ---------- */
+  .tema-oscuro    { --bg:#0f1418; --card:#182027; --txt:#e8edf1; --suave:#b8c4cd; --muted:#8a9aa8; --acento:#6fb3e0; --linea:#26313a; --input:#0f1418; --btn:#2d6a96; --btnTxt:#fff; --activo:#213342; --error:#f0a36b; }
+  .tema-claro     { --bg:#e9edf1; --card:#ffffff; --txt:#1b2229; --suave:#3c4852; --muted:#6b7884; --acento:#1f78b4; --linea:#e1e6eb; --input:#eef1f4; --btn:#1f78b4; --btnTxt:#fff; --activo:#dcebf6; --error:#c4541b; }
+  .tema-bosque    { --bg:#0f1f19; --card:#183028; --txt:#eaf3ee; --suave:#c4dccf; --muted:#8fb3a2; --acento:#8fd19e; --linea:#24423a; --input:#0f1f19; --btn:#2e7d5b; --btnTxt:#fff; --activo:#1f4436; --error:#f3b06a; }
+  .tema-atardecer { --bg:#2a1b2e; --card:#3a2540; --txt:#fbeee6; --suave:#ead2c8; --muted:#c9a7b5; --acento:#ffb36b; --linea:#4d3354; --input:#2a1b2e; --btn:#d9644a; --btnTxt:#fff; --activo:#523060; --error:#ffd27a; }
+
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
   body {
-    background: #0f1418; color: #e8edf1;
+    background: var(--bg); color: var(--txt);
     font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
     -webkit-user-select: none; -webkit-tap-highlight-color: rgba(0,0,0,0);
     -webkit-text-size-adjust: 100%; overflow: hidden;
+    -webkit-transition: background .4s; transition: background .4s;
   }
   #app { display: -webkit-flex; display: flex; height: 100%; padding: 14px; }
   .col { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; min-width: 0; }
   #izq { width: 40%; padding-right: 14px; }
   #der { width: 60%; }
-  .card { background: #182027; border-radius: 16px; padding: 16px 18px; margin-bottom: 14px; }
-  .titulo { font-size: 13px; text-transform: uppercase; letter-spacing: 1.5px; color: #8a9aa8; margin-bottom: 10px; }
-  .estado { font-size: 13px; color: #8a9aa8; }
-  .error { color: #f0a36b; }
+  .card { background: var(--card); border-radius: 16px; padding: 16px 18px; margin-bottom: 14px; position: relative; }
+  .titulo { font-size: 13px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin-bottom: 10px; }
+  .estado { font-size: 13px; color: var(--muted); }
+  .error { color: var(--error); }
+  button {
+    font-size: 17px; border: 0; border-radius: 10px; background: var(--btn); color: var(--btnTxt);
+    padding: 10px 16px; -webkit-appearance: none; font-family: inherit;
+  }
+  button.sec { background: var(--activo); color: var(--txt); }
+  .icono { background: transparent; color: var(--muted); font-size: 22px; padding: 4px 8px; }
 
   /* Reloj */
-  #hora { font-size: 76px; font-weight: 200; line-height: 1; letter-spacing: -2px; }
-  #fecha { font-size: 19px; color: #b8c4cd; margin-top: 6px; }
+  #reloj { padding: 14px 18px 16px; }
+  #hora { font-size: 140px; font-weight: 200; line-height: .95; letter-spacing: -4px; }
+  #fecha { font-size: 22px; color: var(--suave); margin-top: 6px; }
+  #btnTema { position: absolute; top: 8px; right: 8px; }
 
   /* Clima */
-  #clima { -webkit-flex: 1; flex: 1; }
+  #clima { -webkit-flex: 1; flex: 1; margin-bottom: 0; }
   .ahora { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
-  .ahora .ico { font-size: 60px; margin-right: 14px; }
-  .ahora .temp { font-size: 54px; font-weight: 300; }
-  .ahora .desc { font-size: 16px; color: #b8c4cd; }
-  .detalle { font-size: 14px; color: #8a9aa8; margin-top: 8px; }
-  .pron { display: -webkit-flex; display: flex; margin-top: 16px; border-top: 1px solid #26313a; padding-top: 12px; }
+  .ahora .ico { font-size: 58px; margin-right: 14px; }
+  .ahora .temp { font-size: 52px; font-weight: 300; }
+  .ahora .desc { font-size: 16px; color: var(--suave); }
+  .detalle { font-size: 14px; color: var(--muted); margin-top: 8px; }
+  .pron { display: -webkit-flex; display: flex; margin-top: 14px; border-top: 1px solid var(--linea); padding-top: 12px; }
   .dia { -webkit-flex: 1; flex: 1; text-align: center; }
-  .dia .n { font-size: 14px; color: #8a9aa8; text-transform: capitalize; }
+  .dia .n { font-size: 14px; color: var(--muted); }
   .dia .i { font-size: 30px; margin: 6px 0; }
   .dia .mx { font-size: 17px; }
-  .dia .mn { font-size: 15px; color: #8a9aa8; }
-  .dia .ll { font-size: 12px; color: #6fb3e0; margin-top: 2px; }
+  .dia .mn { font-size: 15px; color: var(--muted); }
+  .dia .ll { font-size: 12px; color: var(--acento); margin-top: 2px; }
 
   /* Agenda */
-  #agenda { -webkit-flex: 1; flex: 1; overflow: hidden; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+  #agenda { -webkit-flex: 1; flex: 1; min-height: 0; overflow: hidden; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
   #eventos { overflow-y: auto; -webkit-overflow-scrolling: touch; -webkit-flex: 1; flex: 1; }
-  .grupo { font-size: 14px; color: #6fb3e0; margin: 10px 0 4px; }
+  .grupo { font-size: 14px; color: var(--acento); margin: 10px 0 4px; }
   .grupo:first-child { margin-top: 0; }
-  .ev { display: -webkit-flex; display: flex; padding: 7px 0; border-bottom: 1px solid #222c34; font-size: 17px; }
-  .ev .h { width: 96px; color: #8a9aa8; -webkit-flex-shrink: 0; flex-shrink: 0; font-size: 15px; padding-top: 1px; }
+  .ev { display: -webkit-flex; display: flex; padding: 7px 0; border-bottom: 1px solid var(--linea); font-size: 17px; }
+  .ev .h { width: 96px; color: var(--muted); -webkit-flex-shrink: 0; flex-shrink: 0; font-size: 15px; padding-top: 1px; }
   .ev .t { -webkit-flex: 1; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-  /* Música */
-  #musica { height: 52%; margin-bottom: 0; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
-  form { display: -webkit-flex; display: flex; margin-bottom: 10px; }
-  #q {
-    -webkit-flex: 1; flex: 1; font-size: 17px; padding: 10px 14px; border-radius: 10px; border: 0;
-    background: #0f1418; color: #e8edf1; -webkit-appearance: none; -webkit-user-select: text;
+  /* Notas post-it */
+  #notas { -webkit-flex: 1; flex: 1; min-height: 0; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+  #listaNotas {
+    -webkit-flex: 1; flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-content: flex-start; align-content: flex-start;
+    margin: 0 -5px; padding-top: 2px;
   }
-  button {
-    font-size: 17px; border: 0; border-radius: 10px; background: #2d6a96; color: #fff;
-    padding: 10px 16px; margin-left: 8px; -webkit-appearance: none;
+  .postit {
+    width: calc(25% - 10px); height: 96px; margin: 0 5px 10px; padding: 9px 10px; border-radius: 4px;
+    color: #2b2b2b; font-size: 15px; line-height: 1.25; overflow: hidden; word-wrap: break-word;
+    box-shadow: 0 2px 6px rgba(0,0,0,.25); -webkit-transform: rotate(-1deg); transform: rotate(-1deg);
+    font-family: "Marker Felt", "Chalkboard SE", -apple-system, sans-serif;
   }
-  #resultados { overflow-y: auto; -webkit-overflow-scrolling: touch; -webkit-flex: 1; flex: 1; }
-  .res { padding: 9px 6px; border-bottom: 1px solid #222c34; display: -webkit-flex; display: flex; }
-  .res.activo { background: #213342; border-radius: 8px; }
-  .res .rt { -webkit-flex: 1; flex: 1; overflow: hidden; }
-  .res .t1 { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .res .t2 { font-size: 13px; color: #8a9aa8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .res .d { font-size: 13px; color: #8a9aa8; padding-left: 8px; padding-top: 2px; }
-  #reproductor { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin-top: 10px; border-top: 1px solid #26313a; padding-top: 10px; }
-  #sonando { -webkit-flex: 1; flex: 1; font-size: 15px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #b8c4cd; }
-  #reproductor button { width: 54px; padding: 10px 0; font-size: 20px; }
-  #ytCaja { display: none; width: 112px; height: 63px; margin-right: 12px; border-radius: 6px; overflow: hidden; background: #000; -webkit-flex-shrink: 0; flex-shrink: 0; }
+  .postit:nth-child(even) { -webkit-transform: rotate(1.2deg); transform: rotate(1.2deg); }
+  .postit.nueva { background: transparent; border: 2px dashed var(--muted); color: var(--muted); box-shadow: none;
+    -webkit-transform: none; transform: none; font-size: 34px; text-align: center; line-height: 72px; font-family: inherit; }
+  .c-amarillo { background: #fff1a1; } .c-rosa { background: #ffc9d9; } .c-verde { background: #c9efc0; } .c-azul { background: #c5e3ff; }
+
+  /* Reproductor compacto */
+  #musica { margin-bottom: 0; padding: 10px 12px; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+  #ytCaja { display: none; width: 96px; height: 54px; margin-right: 12px; border-radius: 6px; overflow: hidden; background: #000; -webkit-flex-shrink: 0; flex-shrink: 0; }
   #ytCaja.visible { display: block; }
-  #ytCaja iframe { width: 112px; height: 63px; border: 0; }
-  #version { float: right; text-transform: none; letter-spacing: 0; color: #4a5866; }
-  #barra { height: 4px; background: #26313a; border-radius: 2px; margin-top: 8px; }
-  #progreso { height: 4px; width: 0; background: #6fb3e0; border-radius: 2px; }
+  #ytCaja iframe { width: 96px; height: 54px; border: 0; }
+  #infoMusica { -webkit-flex: 1; flex: 1; min-width: 0; padding-right: 8px; }
+  #sonando { font-size: 15px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--suave); }
+  #barra { height: 3px; background: var(--linea); border-radius: 2px; margin-top: 8px; }
+  #progreso { height: 3px; width: 0; background: var(--acento); border-radius: 2px; }
+  #musica button { width: 50px; height: 46px; padding: 0; margin-left: 6px; font-size: 19px; }
+  #version { font-size: 11px; color: var(--muted); opacity: .6; margin-left: 6px; }
+
+  /* Ventanas emergentes */
+  .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.55); z-index: 10; }
+  .modal.abierto { display: block; }
+  .caja { position: absolute; left: 50%; top: 40px; width: 560px; margin-left: -280px; background: var(--card); border-radius: 18px; padding: 18px; box-shadow: 0 10px 40px rgba(0,0,0,.4); }
+  .caja.grande { top: 30px; bottom: 30px; width: 640px; margin-left: -320px; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+  .cab { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin-bottom: 12px; }
+  .cab .titulo { -webkit-flex: 1; flex: 1; margin: 0; }
+  form { display: -webkit-flex; display: flex; margin-bottom: 10px; }
+  input[type=search], textarea {
+    -webkit-flex: 1; flex: 1; font-size: 17px; padding: 10px 14px; border-radius: 10px; border: 0;
+    background: var(--input); color: var(--txt); -webkit-appearance: none; -webkit-user-select: text; font-family: inherit;
+  }
+  form button { margin-left: 8px; }
+  #resultados { overflow-y: auto; -webkit-overflow-scrolling: touch; -webkit-flex: 1; flex: 1; }
+  .res { padding: 11px 8px; border-bottom: 1px solid var(--linea); display: -webkit-flex; display: flex; }
+  .res.activo { background: var(--activo); border-radius: 8px; }
+  .res .rt { -webkit-flex: 1; flex: 1; overflow: hidden; }
+  .res .t1 { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .res .t2 { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .res .d { font-size: 13px; color: var(--muted); padding-left: 8px; padding-top: 3px; }
+
+  /* Selector de tema */
+  .temas { display: -webkit-flex; display: flex; }
+  .tema { -webkit-flex: 1; flex: 1; margin: 0 6px; border-radius: 12px; padding: 12px 8px; text-align: center; font-size: 15px; border: 3px solid transparent; }
+  .tema.sel { border-color: var(--acento); }
+  .tema .mues { display: -webkit-flex; display: flex; height: 44px; border-radius: 8px; overflow: hidden; margin-bottom: 8px; }
+  .tema .mues span { -webkit-flex: 1; flex: 1; }
+
+  /* Editor de notas */
+  #textoNota { width: 100%; height: 130px; font-size: 19px; display: block; resize: none; }
+  .colores { display: -webkit-flex; display: flex; margin: 14px 0; }
+  .color { width: 44px; height: 44px; border-radius: 22px; margin-right: 12px; border: 3px solid transparent; }
+  .color.sel { border-color: var(--txt); }
+  .acciones { display: -webkit-flex; display: flex; }
+  .acciones .esp { -webkit-flex: 1; flex: 1; }
+  .acciones button { margin-left: 8px; }
+  #btnBorrarNota { margin-left: 0; background: transparent; color: var(--error); }
 
   /* Modo noche: atenúa la pantalla */
-  #velo { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: #000; opacity: 0; pointer-events: none; -webkit-transition: opacity 2s; transition: opacity 2s; }
+  #velo { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: #000; opacity: 0; pointer-events: none; -webkit-transition: opacity 2s; transition: opacity 2s; z-index: 20; }
   body.noche #velo { opacity: 0.6; }
 
   /* Vertical */
@@ -90,15 +145,18 @@
     #app { -webkit-flex-direction: column; flex-direction: column; }
     #izq, #der { width: 100%; padding-right: 0; }
     #izq { -webkit-flex: none; flex: none; }
+    #clima { margin-bottom: 14px; }
     #der { -webkit-flex: 1; flex: 1; min-height: 0; }
-    #hora { font-size: 60px; }
+    #hora { font-size: 104px; }
+    .caja, .caja.grande { width: auto; left: 20px; right: 20px; margin-left: 0; }
   }
 </style>
 </head>
 <body>
 <div id="app">
   <div id="izq" class="col">
-    <div class="card">
+    <div id="reloj" class="card">
+      <button id="btnTema" class="icono" type="button" aria-label="Cambiar tema">🎨</button>
       <div id="hora">--:--</div>
       <div id="fecha"></div>
     </div>
@@ -112,23 +170,58 @@
       <div class="titulo">Agenda familiar</div>
       <div id="eventos" class="estado">Cargando…</div>
     </div>
+    <div id="notas" class="card">
+      <div class="titulo">Notas</div>
+      <div id="listaNotas"></div>
+    </div>
     <div id="musica" class="card">
-      <div class="titulo">Música <span id="version">v3</span></div>
-      <form id="buscador">
-        <input id="q" type="search" placeholder="Buscar en YouTube…" autocomplete="off" autocorrect="off">
-        <button type="submit">Buscar</button>
-      </form>
-      <div id="resultados" class="estado">Busca una canción, artista o podcast.</div>
-      <div id="reproductor">
-        <div id="ytCaja"><div id="ytPlayer"></div></div>
-        <div id="sonando">—</div>
-        <button id="btnPlay" type="button">▶︎</button>
-        <button id="btnSig" type="button">⏭︎</button>
+      <div id="ytCaja"><div id="ytPlayer"></div></div>
+      <div id="infoMusica">
+        <div id="sonando">Toca 🔍 para buscar música<span id="version">v4</span></div>
+        <div id="barra"><div id="progreso"></div></div>
       </div>
-      <div id="barra"><div id="progreso"></div></div>
+      <button id="btnBuscar" type="button" aria-label="Buscar">🔍</button>
+      <button id="btnPlay" type="button" aria-label="Reproducir">▶︎</button>
+      <button id="btnSig" type="button" aria-label="Siguiente">⏭︎</button>
     </div>
   </div>
 </div>
+
+<!-- Ventana: búsqueda de música -->
+<div id="modalBuscar" class="modal">
+  <div class="caja grande">
+    <div class="cab"><div class="titulo">Buscar música</div><button class="icono cerrar" type="button">✕</button></div>
+    <form id="buscador">
+      <input id="q" type="search" placeholder="Canción, artista o podcast…" autocomplete="off" autocorrect="off">
+      <button type="submit">Buscar</button>
+    </form>
+    <div id="resultados" class="estado">Escribe qué quieres escuchar.</div>
+  </div>
+</div>
+
+<!-- Ventana: tema -->
+<div id="modalTema" class="modal">
+  <div class="caja">
+    <div class="cab"><div class="titulo">Tema</div><button class="icono cerrar" type="button">✕</button></div>
+    <div class="temas" id="temas"></div>
+  </div>
+</div>
+
+<!-- Ventana: nota -->
+<div id="modalNota" class="modal">
+  <div class="caja">
+    <div class="cab"><div class="titulo" id="tituloNota">Nueva nota</div><button class="icono cerrar" type="button">✕</button></div>
+    <textarea id="textoNota" maxlength="140" placeholder="Escribe la nota…"></textarea>
+    <div class="colores" id="colores"></div>
+    <div class="acciones">
+      <button id="btnBorrarNota" type="button">Eliminar</button>
+      <div class="esp"></div>
+      <button class="sec cerrar" type="button">Cancelar</button>
+      <button id="btnGuardarNota" type="button">Guardar</button>
+    </div>
+  </div>
+</div>
+
 <div id="velo"></div>
 <audio id="audio" preload="none"></audio>
 
@@ -445,7 +538,7 @@ function mostrarResultados(r) {
 $('resultados').addEventListener('click', function (ev) {
   var el = ev.target;
   while (el && el !== this && !el.getAttribute('data-i')) el = el.parentNode;
-  if (el && el !== this) reproducir(+el.getAttribute('data-i'));
+  if (el && el !== this) { reproducir(+el.getAttribute('data-i')); cerrarModal('modalBuscar'); }
 }, false);
 
 function marcarActivo() {
@@ -509,7 +602,7 @@ function reproducir(i) {
   $('sonando').innerHTML = 'Cargando: ' + esc(item.titulo);
   reintento = null;
   detenerYT();
-  if (CONFIG.soloYouTubeOficial || serversCaidos) { reproducirYT(item, i); return; }
+  if (CONFIG.soloYouTubeOficial || servidoresCaidos()) { reproducirYT(item, i); return; }
   obtenerAudio(item, function (url, siguienteServidor) {
     if (actual !== i) return;
     modo = 'audio';
@@ -524,8 +617,8 @@ function reproducir(i) {
     if (actual !== i) return;
     reintento = null;
     // Ningún servidor pudo: se pasa al reproductor oficial de YouTube y se recuerda por 30 minutos
-    serversCaidos = true;
-    setTimeout(function () { serversCaidos = false; }, 30 * 60 * 1000);
+    // Se recuerda por 6 horas (aunque se recargue la página) para no esperar a que fallen todos cada vez
+    guardar('servidoresCaidos', '' + new Date().getTime());
     reproducirYT(item, i);
   }, function (n, total) {
     if (actual === i && n > 1) $('sonando').innerHTML = 'Probando servidor ' + n + ' de ' + total + '…';
@@ -543,7 +636,10 @@ audio.addEventListener('playing', function () { reintento = null; }, false);
 
 /* ---------- Respaldo: reproductor oficial de YouTube ---------- */
 var modo = 'audio';          // 'audio' (servidores) o 'yt' (reproductor oficial)
-var serversCaidos = false;
+function servidoresCaidos() {
+  var t = +(leer('servidoresCaidos') || 0);
+  return t && (new Date().getTime() - t) < 6 * 60 * 60 * 1000;
+}
 var yt = null, ytListo = false, ytPendiente = null, ytCargando = false;
 
 function cargarYT(cb, falla) {
@@ -604,7 +700,7 @@ function reproducirYT(item, i) {
 
 function detenerYT() {
   if (ytListo && yt && yt.stopVideo) { try { yt.stopVideo(); } catch (e) {} }
-  if (!CONFIG.soloYouTubeOficial && !serversCaidos) $('ytCaja').className = '';
+  if (!CONFIG.soloYouTubeOficial && !servidoresCaidos()) $('ytCaja').className = '';
 }
 
 setInterval(function () {
@@ -642,7 +738,137 @@ $('buscador').addEventListener('submit', function (ev) {
   if (q) buscar(q);
 }, false);
 
+/* ---------- Ventanas emergentes ---------- */
+function abrirModal(id) { $(id).className = 'modal abierto'; }
+function cerrarModal(id) { $(id).className = 'modal'; }
+(function () {
+  var modales = ['modalBuscar', 'modalTema', 'modalNota'];
+  for (var i = 0; i < modales.length; i++) {
+    (function (id) {
+      $(id).addEventListener('click', function (ev) {
+        var t = ev.target;
+        // Cierra al tocar fuera de la caja o en un botón "cerrar"
+        if (t === this || (t.className && (' ' + t.className + ' ').indexOf(' cerrar ') >= 0)) cerrarModal(id);
+      }, false);
+    })(modales[i]);
+  }
+})();
+
+$('btnBuscar').addEventListener('click', function () {
+  abrirModal('modalBuscar');
+  $('q').focus(); // dentro del toque, para que iOS abra el teclado
+}, false);
+
+/* ---------- Temas ---------- */
+var TEMAS = [
+  { id: 'oscuro', nombre: 'Oscuro', muestra: ['#0f1418', '#182027', '#6fb3e0'] },
+  { id: 'claro', nombre: 'Claro', muestra: ['#e9edf1', '#ffffff', '#1f78b4'] },
+  { id: 'bosque', nombre: 'Bosque', muestra: ['#0f1f19', '#183028', '#8fd19e'] },
+  { id: 'atardecer', nombre: 'Atardecer', muestra: ['#2a1b2e', '#3a2540', '#ffb36b'] }
+];
+var temaActual = leer('tema') || 'oscuro';
+
+function aplicarTema(id) {
+  temaActual = id;
+  document.documentElement.className = 'tema-' + id;
+  guardar('tema', id);
+  pintarTemas();
+}
+function pintarTemas() {
+  var html = '';
+  for (var i = 0; i < TEMAS.length; i++) {
+    var t = TEMAS[i], m = t.muestra;
+    html += '<div class="tema' + (t.id === temaActual ? ' sel' : '') + '" data-tema="' + t.id + '">' +
+      '<div class="mues"><span style="background:' + m[0] + '"></span><span style="background:' + m[1] + '"></span><span style="background:' + m[2] + '"></span></div>' +
+      t.nombre + '</div>';
+  }
+  $('temas').innerHTML = html;
+}
+$('temas').addEventListener('click', function (ev) {
+  var el = ev.target;
+  while (el && el !== this && !el.getAttribute('data-tema')) el = el.parentNode;
+  if (el && el !== this) aplicarTema(el.getAttribute('data-tema'));
+}, false);
+$('btnTema').addEventListener('click', function () { abrirModal('modalTema'); }, false);
+
+/* ---------- Notas post-it (se guardan en este iPad) ---------- */
+var COLORES = ['amarillo', 'rosa', 'verde', 'azul'];
+var notas = [];
+try { notas = JSON.parse(leer('notas') || '[]'); } catch (e) { notas = []; }
+var notaEditando = null, colorElegido = 'amarillo';
+
+function guardarNotas() { guardar('notas', JSON.stringify(notas)); }
+
+function pintarNotas() {
+  var html = '';
+  for (var i = 0; i < notas.length; i++) {
+    html += '<div class="postit c-' + notas[i].color + '" data-nota="' + notas[i].id + '">' +
+      esc(notas[i].texto).replace(/\n/g, '<br>') + '</div>';
+  }
+  html += '<div class="postit nueva" data-nota="nueva">+</div>';
+  $('listaNotas').innerHTML = html;
+}
+
+function pintarColores() {
+  var html = '';
+  for (var i = 0; i < COLORES.length; i++) {
+    html += '<div class="color c-' + COLORES[i] + (COLORES[i] === colorElegido ? ' sel' : '') + '" data-color="' + COLORES[i] + '"></div>';
+  }
+  $('colores').innerHTML = html;
+}
+
+function abrirNota(id) {
+  var n = null;
+  for (var i = 0; i < notas.length; i++) if (notas[i].id === id) n = notas[i];
+  notaEditando = n;
+  colorElegido = n ? n.color : COLORES[notas.length % COLORES.length];
+  $('textoNota').value = n ? n.texto : '';
+  $('tituloNota').innerHTML = n ? 'Editar nota' : 'Nueva nota';
+  $('btnBorrarNota').style.visibility = n ? 'visible' : 'hidden';
+  $('btnBorrarNota').innerHTML = 'Eliminar';
+  pintarColores();
+  abrirModal('modalNota');
+  $('textoNota').focus();
+}
+
+$('listaNotas').addEventListener('click', function (ev) {
+  var el = ev.target;
+  while (el && el !== this && !el.getAttribute('data-nota')) el = el.parentNode;
+  if (!el || el === this) return;
+  var id = el.getAttribute('data-nota');
+  abrirNota(id === 'nueva' ? null : id);
+}, false);
+
+$('colores').addEventListener('click', function (ev) {
+  var c = ev.target.getAttribute('data-color');
+  if (c) { colorElegido = c; pintarColores(); }
+}, false);
+
+$('btnGuardarNota').addEventListener('click', function () {
+  var texto = $('textoNota').value.replace(/^\s+|\s+$/g, '');
+  if (!texto) { cerrarModal('modalNota'); return; }
+  if (notaEditando) { notaEditando.texto = texto; notaEditando.color = colorElegido; }
+  else notas.push({ id: 'n' + new Date().getTime(), texto: texto, color: colorElegido });
+  guardarNotas(); pintarNotas();
+  $('textoNota').blur();
+  cerrarModal('modalNota');
+}, false);
+
+// Eliminar pide un segundo toque para confirmar
+$('btnBorrarNota').addEventListener('click', function () {
+  if (!notaEditando) return;
+  if (this.innerHTML !== '¿Seguro? Toca otra vez') { this.innerHTML = '¿Seguro? Toca otra vez'; return; }
+  var resto = [];
+  for (var i = 0; i < notas.length; i++) if (notas[i] !== notaEditando) resto.push(notas[i]);
+  notas = resto;
+  guardarNotas(); pintarNotas();
+  $('textoNota').blur();
+  cerrarModal('modalNota');
+}, false);
+
 /* ---------- Arranque ---------- */
+aplicarTema(temaActual);
+pintarNotas();
 actualizarReloj();
 cargarClima();
 cargarAgenda();
