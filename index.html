@@ -2,7 +2,7 @@
 <html lang="es" class="tema-oscuro">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta id="vp" name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Casa">
@@ -25,8 +25,10 @@
   }
   #app { display: -webkit-flex; display: flex; height: 100%; padding: 14px; }
   .col { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; min-width: 0; }
-  #izq { width: 40%; padding-right: 14px; }
-  #der { width: 60%; }
+  :root { --izq: 40%; --der: 60%; --agenda: 1; --notas: 1; --hora: 140px; }
+  #izq { width: var(--izq); padding-right: 14px; }
+  #der { width: var(--der); }
+  #app.standalone { padding-top: 26px; } /* deja espacio a la barra de estado en pantalla completa */
   .card { background: var(--card); border-radius: 16px; padding: 16px 18px; margin-bottom: 14px; position: relative; }
   .titulo { font-size: 13px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin-bottom: 10px; }
   .estado { font-size: 13px; color: var(--muted); }
@@ -40,7 +42,7 @@
 
   /* Reloj */
   #reloj { padding: 14px 18px 16px; }
-  #hora { font-size: 140px; font-weight: 200; line-height: .95; letter-spacing: -4px; }
+  #hora { display: inline-block; white-space: nowrap; font-size: var(--hora); font-weight: 200; line-height: .95; letter-spacing: -4px; }
   #fecha { font-size: 22px; color: var(--suave); margin-top: 6px; }
   #btnTema { position: absolute; top: 8px; right: 8px; }
 
@@ -60,7 +62,7 @@
   .dia .ll { font-size: 12px; color: var(--acento); margin-top: 2px; }
 
   /* Agenda */
-  #agenda { -webkit-flex: 1; flex: 1; min-height: 0; overflow: hidden; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+  #agenda { -webkit-flex-grow: var(--agenda); flex-grow: var(--agenda); -webkit-flex-basis: 0; flex-basis: 0; min-height: 0; overflow: hidden; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
   #eventos { overflow-y: auto; -webkit-overflow-scrolling: touch; -webkit-flex: 1; flex: 1; }
   .grupo { font-size: 14px; color: var(--acento); margin: 10px 0 4px; }
   .grupo:first-child { margin-top: 0; }
@@ -69,7 +71,7 @@
   .ev .t { -webkit-flex: 1; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   /* Notas post-it */
-  #notas { -webkit-flex: 1; flex: 1; min-height: 0; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+  #notas { -webkit-flex-grow: var(--notas); flex-grow: var(--notas); -webkit-flex-basis: 0; flex-basis: 0; min-height: 0; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
   #listaNotas {
     -webkit-flex: 1; flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
     display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-content: flex-start; align-content: flex-start;
@@ -122,10 +124,22 @@
   .res .rt { -webkit-flex: 1; flex: 1; overflow: hidden; }
   .res .t1 { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .res .t2 { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .res .d { font-size: 13px; color: var(--muted); padding-left: 8px; padding-top: 3px; }
+  .res .d { font-size: 13px; color: var(--muted); padding-left: 8px; padding-top: 3px; white-space: nowrap; }
+  .res { -webkit-align-items: center; align-items: center; }
+  .res .mini { position: relative; width: 112px; height: 63px; border-radius: 6px; overflow: hidden; background: var(--linea); margin-right: 12px; -webkit-flex-shrink: 0; flex-shrink: 0; }
+  .res .mini img { width: 112px; height: 63px; display: block; }
+  .res .mini .et { position: absolute; right: 0; top: 0; bottom: 0; width: 40px; background: rgba(0,0,0,.6); color: #fff; font-size: 20px; text-align: center; line-height: 63px; }
+  #pestanas { display: -webkit-flex; display: flex; margin-bottom: 8px; }
+  .pes { background: transparent; color: var(--muted); font-size: 15px; padding: 8px 14px; margin-right: 6px; border-radius: 18px; }
+  .pes.sel { background: var(--activo); color: var(--txt); }
 
   /* Selector de tema */
-  .temas { display: -webkit-flex; display: flex; }
+  .temas { display: -webkit-flex; display: flex; margin-bottom: 18px; }
+  .ajuste { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 10px 6px; border-top: 1px solid var(--linea); }
+  .ajuste label { width: 190px; font-size: 16px; }
+  .ajuste input { -webkit-flex: 1; flex: 1; }
+  .ajuste .val { width: 60px; text-align: right; font-size: 15px; color: var(--muted); }
+  #btnRestablecer { margin-top: 12px; }
   .tema { -webkit-flex: 1; flex: 1; margin: 0 6px; border-radius: 12px; padding: 12px 8px; text-align: center; font-size: 15px; border: 3px solid transparent; }
   .tema.sel { border-color: var(--acento); }
   .tema .mues { display: -webkit-flex; display: flex; height: 44px; border-radius: 8px; overflow: hidden; margin-bottom: 8px; }
@@ -152,7 +166,7 @@
     #izq { -webkit-flex: none; flex: none; }
     #clima { margin-bottom: 14px; }
     #der { -webkit-flex: 1; flex: 1; min-height: 0; }
-    #hora { font-size: 104px; }
+    #hora { font-size: calc(var(--hora) * .75); }
     .caja, .caja.grande { width: auto; left: 20px; right: 20px; margin-left: 0; }
   }
 </style>
@@ -161,7 +175,7 @@
 <div id="app">
   <div id="izq" class="col">
     <div id="reloj" class="card">
-      <button id="btnTema" class="icono" type="button" aria-label="Cambiar tema">🎨</button>
+      <button id="btnTema" class="icono" type="button" aria-label="Ajustes">⚙️</button>
       <div id="hora">--:--</div>
       <div id="fecha"></div>
     </div>
@@ -182,7 +196,7 @@
     <div id="musica" class="card">
       <div id="ytCaja"><div id="ytPlayer"></div></div>
       <div id="infoMusica">
-        <div id="sonando">Toca 🔍 para buscar música<span id="version">v5</span></div>
+        <div id="sonando">Toca 🔍 para buscar música<span id="version">v7</span></div>
         <div id="barra"><div id="progreso"></div></div>
       </div>
       <button id="btnCerrar" type="button" class="sec" aria-label="Cerrar reproductor">✕</button>
@@ -198,18 +212,24 @@
   <div class="caja grande">
     <div class="cab"><div class="titulo">Buscar música</div><button class="icono cerrar" type="button">✕</button></div>
     <form id="buscador">
-      <input id="q" type="search" placeholder="Canción, artista o podcast…" autocomplete="off" autocorrect="off">
+      <input id="q" type="search" placeholder="Buscar en YouTube o pegar un enlace…" autocomplete="off" autocorrect="off">
       <button type="submit">Buscar</button>
     </form>
-    <div id="resultados" class="estado">Escribe qué quieres escuchar.</div>
+    <div id="pestanas"><button class="pes sel" type="button" data-tipo="videos">Videos</button><button class="pes" type="button" data-tipo="listas">Listas de reproducción</button></div>
+    <div id="resultados" class="estado">Busca un video o una lista, o pega un enlace de YouTube.</div>
   </div>
 </div>
 
 <!-- Ventana: tema -->
 <div id="modalTema" class="modal">
   <div class="caja">
-    <div class="cab"><div class="titulo">Tema</div><button class="icono cerrar" type="button">✕</button></div>
+    <div class="cab"><div class="titulo">Ajustes</div><button class="icono cerrar" type="button">✕</button></div>
     <div class="temas" id="temas"></div>
+    <div class="ajuste"><label>Tamaño general</label><input type="range" id="aj-escala" min="80" max="125" step="5"><span class="val" id="v-escala"></span></div>
+    <div class="ajuste"><label>Tamaño de la hora</label><input type="range" id="aj-hora" min="90" max="170" step="5"><span class="val" id="v-hora"></span></div>
+    <div class="ajuste"><label>Ancho columna izquierda</label><input type="range" id="aj-izq" min="30" max="50" step="1"><span class="val" id="v-izq"></span></div>
+    <div class="ajuste"><label>Espacio agenda / notas</label><input type="range" id="aj-agenda" min="25" max="75" step="5"><span class="val" id="v-agenda"></span></div>
+    <button id="btnRestablecer" class="sec" type="button">Restablecer tamaños</button>
   </div>
 </div>
 
@@ -244,7 +264,7 @@ var CONFIG = {
   // URL de la app web de Google Apps Script (termina en /exec).
   // La clave NO va aquí: va al final de la dirección del panel, así:
   //   https://TU-USUARIO.github.io/panel-casa/#clave=TU-CLAVE
-  agendaUrl: 'https://script.google.com/macros/s/AKfycbzFbjlnMH9TtYRB--FnLl8ciKCb0WQEmiEXEKtZIkcFgTerqzpk973AWyZtQx_ZcUXt/exec',
+  agendaUrl: '',
   agendaDias: 14,
 
   // Servidores para el audio de YouTube. Se prueban en orden; si uno falla, pasa al siguiente.
@@ -490,71 +510,157 @@ function fmtDur(s) {
   return (h ? h + ':' + dos(m) : m) + ':' + dos(x);
 }
 
+var tipoBusqueda = 'videos';   // 'videos' o 'listas'
+var vista = [];                // lo que se muestra en la ventana de búsqueda
+var vistaEsCola = false;       // true si la ventana muestra la cola que está sonando
+
+function miniatura(it) {
+  if (it.tipo === 'lista') return (it.thumb && /^https?:/.test(it.thumb)) ? it.thumb : '';
+  return 'https://i.ytimg.com/vi/' + it.id + '/mqdefault.jpg';
+}
+
 function buscar(q) {
+  // ¿Pegó un enlace de YouTube? (video o lista)
+  var ml = /[?&]list=([A-Za-z0-9_-]+)/.exec(q);
+  var mv = /(?:[?&]v=|youtu\.be\/|\/shorts\/|\/embed\/)([A-Za-z0-9_-]{11})/.exec(q);
+  if (ml) { abrirLista({ id: ml[1], titulo: 'Lista de YouTube' }); return; }
+  if (mv) {
+    mostrarResultados([{ tipo: 'video', id: mv[1], titulo: 'Video de YouTube', autor: 'Enlace pegado' }], true);
+    reproducir(0); cerrarModal('modalBuscar'); return;
+  }
   var caja = $('resultados');
   caja.className = 'estado';
   caja.innerHTML = 'Buscando…';
+  var listas = tipoBusqueda === 'listas';
   // 1) Piped
   probar(ordenServidores('piped'),
-    function (srv) { return srv + '/search?q=' + encodeURIComponent(q) + '&filter=videos'; },
+    function (srv) { return srv + '/search?q=' + encodeURIComponent(q) + '&filter=' + (listas ? 'playlists' : 'videos'); },
     function (d, srv) {
       var out = [];
       for (var i = 0; i < (d.items || []).length; i++) {
-        var it = d.items[i];
-        if (it.type && it.type !== 'stream') continue;
-        var m = /v=([^&]+)/.exec(it.url || '');
-        if (!m) continue;
-        out.push({ id: m[1], titulo: it.title, autor: it.uploaderName, dur: it.duration, fuente: 'piped', srv: srv });
+        var it = d.items[i], m;
+        if (listas) {
+          if (it.type !== 'playlist') continue;
+          m = /list=([^&]+)/.exec(it.url || '');
+          if (m) out.push({ tipo: 'lista', id: m[1], titulo: it.name || it.title, autor: it.uploaderName, n: it.videos, thumb: it.thumbnail });
+        } else {
+          if (it.type && it.type !== 'stream') continue;
+          m = /v=([^&]+)/.exec(it.url || '');
+          if (m) out.push({ tipo: 'video', id: m[1], titulo: it.title, autor: it.uploaderName, dur: it.duration, fuente: 'piped', srv: srv });
+        }
       }
       return out.length ? out : null;
     },
-    mostrarResultados,
+    function (r) { mostrarResultados(r, false); },
     function () {
       // 2) Invidious si Piped falla
       probar(ordenServidores('invidious'),
-        function (srv) { return srv + '/api/v1/search?q=' + encodeURIComponent(q) + '&type=video'; },
+        function (srv) { return srv + '/api/v1/search?q=' + encodeURIComponent(q) + '&type=' + (listas ? 'playlist' : 'video'); },
         function (d, srv) {
           var out = [];
           for (var i = 0; i < d.length; i++) {
-            if (d[i].type !== 'video') continue;
-            out.push({ id: d[i].videoId, titulo: d[i].title, autor: d[i].author, dur: d[i].lengthSeconds, fuente: 'invidious', srv: srv });
+            if (listas) {
+              if (d[i].type === 'playlist') out.push({ tipo: 'lista', id: d[i].playlistId, titulo: d[i].title, autor: d[i].author, n: d[i].videoCount, thumb: d[i].playlistThumbnail });
+            } else if (d[i].type === 'video') {
+              out.push({ tipo: 'video', id: d[i].videoId, titulo: d[i].title, autor: d[i].author, dur: d[i].lengthSeconds, fuente: 'invidious', srv: srv });
+            }
           }
           return out.length ? out : null;
         },
-        mostrarResultados,
+        function (r) { mostrarResultados(r, false); },
         function () {
           caja.className = 'estado error';
-          caja.innerHTML = 'Ningún servidor respondió. Puede ser algo pasajero; si se repite, hay que actualizar la lista de servidores en CONFIG.';
+          caja.innerHTML = 'Ningún servidor respondió a la búsqueda. Puedes pegar aquí un enlace de YouTube (video o lista) y se reproduce igual.';
         }, 'invidious');
     }, 'piped');
 }
 
-function mostrarResultados(r) {
-  lista = r; actual = -1;
+function mostrarResultados(r, esCola) {
+  vista = r; vistaEsCola = !!esCola;
+  if (esCola) { lista = r; actual = -1; }
   var html = '';
-  for (var i = 0; i < r.length && i < 25; i++) {
-    html += '<div class="res" data-i="' + i + '"><div class="rt"><div class="t1">' + esc(r[i].titulo) +
-      '</div><div class="t2">' + esc(r[i].autor) + '</div></div><div class="d">' + fmtDur(r[i].dur) + '</div></div>';
+  for (var i = 0; i < r.length && i < 50; i++) {
+    var it = r[i], img = miniatura(it);
+    var extra = it.tipo === 'lista' ? ('Lista' + (it.n ? ' · ' + it.n + ' videos' : '')) : fmtDur(it.dur);
+    html += '<div class="res" data-i="' + i + '">' +
+      '<div class="mini">' + (img ? '<img src="' + esc(img) + '">' : '') + (it.tipo === 'lista' ? '<span class="et">☰</span>' : '') + '</div>' +
+      '<div class="rt"><div class="t1">' + esc(it.titulo) + '</div><div class="t2">' + esc(it.autor) + '</div></div>' +
+      '<div class="d">' + extra + '</div></div>';
   }
   var caja = $('resultados');
   caja.className = '';
   caja.innerHTML = html;
+  marcarActivo();
 }
 
 $('resultados').addEventListener('click', function (ev) {
   var el = ev.target;
   while (el && el !== this && !el.getAttribute('data-i')) el = el.parentNode;
-  if (el && el !== this) { reproducir(+el.getAttribute('data-i')); cerrarModal('modalBuscar'); }
+  if (!el || el === this) return;
+  var it = vista[+el.getAttribute('data-i')];
+  if (it.tipo === 'lista') { abrirLista(it); return; }
+  // Un video: la cola pasa a ser estos resultados
+  if (!vistaEsCola) { var i = +el.getAttribute('data-i'); mostrarResultados(vista, true); reproducir(i); }
+  else reproducir(+el.getAttribute('data-i'));
+  cerrarModal('modalBuscar');
 }, false);
+
+// Carga los videos de una lista de reproducción; si los servidores fallan, la reproduce el reproductor de YouTube
+function abrirLista(item) {
+  var caja = $('resultados');
+  caja.className = 'estado';
+  caja.innerHTML = 'Abriendo la lista…';
+  probar(ordenServidores('piped'),
+    function (srv) { return srv + '/playlists/' + item.id; },
+    function (d, srv) {
+      var out = [], rs = d.relatedStreams || [];
+      for (var i = 0; i < rs.length; i++) {
+        var m = /v=([^&]+)/.exec(rs[i].url || '');
+        if (m) out.push({ tipo: 'video', id: m[1], titulo: rs[i].title, autor: rs[i].uploaderName, dur: rs[i].duration, fuente: 'piped', srv: srv });
+      }
+      return out.length ? out : null;
+    },
+    empezarLista,
+    function () {
+      probar(ordenServidores('invidious'),
+        function (srv) { return srv + '/api/v1/playlists/' + item.id; },
+        function (d, srv) {
+          var out = [], vs = d.videos || [];
+          for (var i = 0; i < vs.length; i++) out.push({ tipo: 'video', id: vs[i].videoId, titulo: vs[i].title, autor: vs[i].author, dur: vs[i].lengthSeconds, fuente: 'invidious', srv: srv });
+          return out.length ? out : null;
+        },
+        empezarLista,
+        function () { reproducirListaYT(item); cerrarModal('modalBuscar'); },
+        'invidious');
+    }, 'piped');
+}
+function empezarLista(videos) {
+  mostrarResultados(videos, true);
+  reproducir(0);
+  cerrarModal('modalBuscar');
+}
 
 function marcarActivo() {
   var filas = $('resultados').getElementsByClassName('res');
-  for (var i = 0; i < filas.length; i++) filas[i].className = (+filas[i].getAttribute('data-i') === actual) ? 'res activo' : 'res';
+  for (var i = 0; i < filas.length; i++) {
+    filas[i].className = (vistaEsCola && +filas[i].getAttribute('data-i') === actual) ? 'res activo' : 'res';
+  }
 }
+
+// Pestañas Videos / Listas
+$('pestanas').addEventListener('click', function (ev) {
+  var t = ev.target.getAttribute('data-tipo');
+  if (!t) return;
+  tipoBusqueda = t;
+  var bs = this.getElementsByTagName('button');
+  for (var i = 0; i < bs.length; i++) bs[i].className = 'pes' + (bs[i].getAttribute('data-tipo') === t ? ' sel' : '');
+  var q = $('q').value.replace(/^\s+|\s+$/g, '');
+  if (q) buscar(q);
+}, false);
 
 // Prueba la misma canción en todos los servidores (primero el que encontró la canción) hasta que uno entregue el audio.
 function obtenerAudio(item, ok, falla, avance) {
-  var cand = [{ fuente: item.fuente, srv: item.srv }];
+  var cand = item.srv ? [{ fuente: item.fuente, srv: item.srv }] : [];
   var tipos = ['piped', 'invidious'];
   for (var t = 0; t < tipos.length; t++) {
     var lst = ordenServidores(tipos[t]);
@@ -607,6 +713,7 @@ function reproducir(i) {
   var item = lista[i];
   $('sonando').innerHTML = 'Cargando: ' + esc(item.titulo);
   reintento = null;
+  ytEsLista = false;
   detenerYT();
   if (CONFIG.soloYouTubeOficial || servidoresCaidos()) { reproducirYT(item, i); return; }
   obtenerAudio(item, function (url, siguienteServidor) {
@@ -622,8 +729,7 @@ function reproducir(i) {
   }, function (err) {
     if (actual !== i) return;
     reintento = null;
-    // Ningún servidor pudo: se pasa al reproductor oficial de YouTube y se recuerda por 30 minutos
-    // Se recuerda por 6 horas (aunque se recargue la página) para no esperar a que fallen todos cada vez
+    // Ningún servidor pudo: se pasa al reproductor oficial de YouTube y se recuerda por 1 hora
     guardar('servidoresCaidos', '' + new Date().getTime());
     reproducirYT(item, i);
   }, function (n, total) {
@@ -648,6 +754,7 @@ function servidoresCaidos() {
   return t && (new Date().getTime() - t) < 60 * 60 * 1000;
 }
 var yt = null, ytListo = false, ytPendiente = null, ytCargando = false;
+var ytEsLista = false;       // true cuando el reproductor de YouTube maneja una lista completa
 
 function cargarYT(cb, falla) {
   if (ytListo) { cb(); return; }
@@ -666,9 +773,16 @@ function cargarYT(cb, falla) {
         },
         onStateChange: function (e) {
           if (modo !== 'yt') return;
-          if (e.data === 1) { $('btnPlay').innerHTML = '❚❚'; mostrarMiniYT(false); if (actual >= 0) $('sonando').innerHTML = esc(lista[actual].titulo); }
+          if (e.data === 1) {
+            $('btnPlay').innerHTML = '❚❚'; mostrarMiniYT(false);
+            var t = '';
+            if (ytEsLista) { try { t = yt.getVideoData().title; } catch (x) {} }
+            else if (actual >= 0 && lista[actual]) t = lista[actual].titulo;
+            if (t) $('sonando').innerHTML = esc(t);
+          }
           if (e.data === 2) $('btnPlay').innerHTML = '▶︎';
-          if (e.data === 0 && actual + 1 < lista.length) reproducir(actual + 1);
+          // En modo lista, YouTube pasa solo al siguiente video
+          if (e.data === 0 && !ytEsLista && actual + 1 < lista.length) reproducir(actual + 1);
         },
         onError: function (e) {
           if (modo !== 'yt') return;
@@ -706,6 +820,29 @@ function reproducirYT(item, i) {
   });
 }
 
+// Lista que no se pudo abrir con los servidores: la reproduce entera el reproductor de YouTube
+function reproducirListaYT(item) {
+  try { audio.pause(); } catch (e) {}
+  detenerYT();
+  lista = [{ tipo: 'video', id: '', titulo: item.titulo || 'Lista de YouTube', autor: '' }];
+  vista = []; vistaEsCola = false;
+  actual = 0; modo = 'yt'; ytEsLista = true;
+  mostrarMiniYT(false);
+  $('sonando').innerHTML = 'Cargando lista: ' + esc(item.titulo || '');
+  cargarYT(function () {
+    if (!ytEsLista || modo !== 'yt') return;
+    yt.loadPlaylist({ list: item.id, listType: 'playlist', index: 0 });
+    setTimeout(function () {
+      if (ytEsLista && modo === 'yt' && yt.getPlayerState && yt.getPlayerState() !== 1) {
+        mostrarMiniYT(true);
+        $('sonando').innerHTML = 'Toca el recuadro para empezar la lista';
+      }
+    }, 5000);
+  }, function () {
+    $('sonando').innerHTML = '<span class="error">No se pudo abrir la lista.</span>';
+  });
+}
+
 function detenerYT() {
   if (ytListo && yt && yt.stopVideo) { try { yt.stopVideo(); } catch (e) {} }
   mostrarMiniYT(false);
@@ -719,6 +856,7 @@ function mostrarMiniYT(si) {
 // Botón ✕: detiene todo y deja la barra en reposo
 function cerrarReproductor() {
   actual = -1;
+  ytEsLista = false;
   reintento = null;
   try { audio.pause(); audio.src = SILENCIO; } catch (e) {}
   detenerYT();
@@ -745,7 +883,10 @@ $('btnPlay').addEventListener('click', function () {
   if (!audio.src || audio.src === SILENCIO) { if (lista.length) reproducir(actual < 0 ? 0 : actual); return; }
   if (audio.paused) audio.play(); else audio.pause();
 }, false);
-$('btnSig').addEventListener('click', function () { if (lista.length) reproducir((actual + 1) % lista.length); }, false);
+$('btnSig').addEventListener('click', function () {
+  if (modo === 'yt' && ytEsLista && ytListo) { yt.nextVideo(); return; }
+  if (lista.length) reproducir((actual + 1) % lista.length);
+}, false);
 
 function esSilencio() { return audio.src === SILENCIO; }
 audio.addEventListener('play', function () { if (!esSilencio()) $('btnPlay').innerHTML = '❚❚'; }, false);
@@ -894,8 +1035,84 @@ $('btnBorrarNota').addEventListener('click', function () {
   cerrarModal('modalNota');
 }, false);
 
+/* ---------- Ajustes de tamaño (se guardan en este iPad) ---------- */
+var AJ_DEF = { escala: 100, hora: 140, izq: 40, agenda: 50 };
+var aj = {};
+(function () {
+  var g = {};
+  try { g = JSON.parse(leer('ajustes') || '{}') || {}; } catch (e) {}
+  for (var k in AJ_DEF) aj[k] = (typeof g[k] === 'number') ? g[k] : AJ_DEF[k];
+})();
+
+// El tamaño general cambia el ancho virtual de la pantalla: todo se agranda o achica parejo
+function aplicarEscala() {
+  var z = aj.escala / 100;
+  var anchoReal;
+  if (typeof window.orientation === 'number') {
+    var a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height);
+    anchoReal = Math.abs(window.orientation) === 90 ? b : a;
+  } else {
+    anchoReal = screen.width;
+  }
+  $('vp').setAttribute('content', 'width=' + Math.round(anchoReal / z) + ', initial-scale=' + z +
+    ', minimum-scale=' + z + ', maximum-scale=' + z + ', user-scalable=no');
+}
+
+function aplicarAjustes() {
+  var r = document.documentElement.style;
+  r.setProperty('--izq', aj.izq + '%');
+  r.setProperty('--der', (100 - aj.izq) + '%');
+  r.setProperty('--agenda', aj.agenda);
+  r.setProperty('--notas', 100 - aj.agenda);
+  r.setProperty('--hora', aj.hora + 'px');
+  aplicarEscala();
+  setTimeout(ajustarHora, 50);
+  $('v-escala').innerHTML = aj.escala + '%';
+  $('v-hora').innerHTML = aj.hora;
+  $('v-izq').innerHTML = aj.izq + '%';
+  $('v-agenda').innerHTML = aj.agenda + '/' + (100 - aj.agenda);
+  guardar('ajustes', JSON.stringify(aj));
+}
+
+function iniciarAjustes() {
+  var claves = ['escala', 'hora', 'izq', 'agenda'];
+  for (var i = 0; i < claves.length; i++) {
+    (function (k) {
+      var el = $('aj-' + k);
+      el.value = aj[k];
+      var fn = function () { aj[k] = +el.value; aplicarAjustes(); };
+      el.addEventListener('input', fn, false);
+      el.addEventListener('change', fn, false);
+    })(claves[i]);
+  }
+  aplicarAjustes();
+}
+
+$('btnRestablecer').addEventListener('click', function () {
+  for (var k in AJ_DEF) { aj[k] = AJ_DEF[k]; $('aj-' + k).value = AJ_DEF[k]; }
+  aplicarAjustes();
+}, false);
+
+// Si la hora elegida no cabe en su tarjeta, se achica lo justo para que quepa
+function ajustarHora() {
+  var el = $('hora'), caja = $('reloj');
+  var texto = el.innerHTML, t = aj.hora;
+  el.innerHTML = '00:00';
+  el.style.fontSize = t + 'px';
+  var disponible = caja.clientWidth - 36;
+  while (el.scrollWidth > disponible && t > 60) { t -= 4; el.style.fontSize = t + 'px'; }
+  el.innerHTML = texto;
+}
+
+window.addEventListener('orientationchange', function () { setTimeout(aplicarEscala, 300); setTimeout(ajustarHora, 600); }, false);
+window.addEventListener('resize', function () { setTimeout(ajustarHora, 100); }, false);
+
+// Abierto desde la pantalla de inicio (pantalla completa): deja espacio a la barra de estado
+if (window.navigator.standalone) $('app').className = 'standalone';
+
 /* ---------- Arranque ---------- */
 aplicarTema(temaActual);
+iniciarAjustes();
 pintarNotas();
 actualizarReloj();
 cargarClima();
