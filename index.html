@@ -61,6 +61,45 @@
   .dia .mn { font-size: 15px; color: var(--muted); }
   .dia .ll { font-size: 12px; color: var(--acento); margin-top: 2px; }
   #clima { overflow: hidden; }
+  #climaTitulo .mas { float: right; text-transform: none; letter-spacing: 0; color: var(--acento); font-size: 13px; }
+  .clima-caja { width: 720px; margin-left: -360px; }
+  .detalle-clima { -webkit-flex: 1; flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-right: 4px; }
+  .dc-top { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin-bottom: 14px; }
+  .dc-top .ico { font-size: 64px; margin-right: 16px; }
+  .dc-top .t { font-size: 60px; font-weight: 300; line-height: 1; }
+  .dc-top .d { font-size: 17px; color: var(--suave); margin-top: 4px; }
+  .dc-top .mm { margin-left: auto; text-align: right; font-size: 16px; color: var(--suave); line-height: 1.5; }
+  .dc-grid { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 0 -5px 8px; }
+  .dc-tile { width: calc(33.33% - 10px); margin: 0 5px 10px; background: var(--input); border-radius: 12px; padding: 10px 12px; }
+  .dc-tile .k { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+  .dc-tile .v { font-size: 22px; margin-top: 4px; }
+  .dc-tile .s { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .dc-recs { margin-top: 0; border-top: 0; padding-top: 0; }
+  .dc-sec { font-size: 13px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin: 8px 0 6px; }
+  .dc-leyenda { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  .dc-leyenda span { margin-right: 14px; }
+  .dc-leyenda i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 5px; border-radius: 2px; }
+  .g-marco { position: relative; height: 0; margin-bottom: 6px; }
+  .grafico { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: visible; }
+  .g-temp { fill: none; stroke: var(--acento); stroke-width: 3; }
+  .g-sens { fill: none; stroke: var(--muted); stroke-width: 2; stroke-dasharray: 5 5; }
+  .g-area { fill: var(--acento); opacity: .12; }
+  .g-barra { fill: #4a90d9; opacity: .75; }
+  .g-txt { fill: var(--txt); font-size: 13px; font-family: -apple-system, sans-serif; }
+  .g-txt2 { fill: var(--muted); font-size: 12px; font-family: -apple-system, sans-serif; }
+  .g-lluvia { fill: #6fb3e0; font-size: 11px; font-family: -apple-system, sans-serif; }
+  .g-linea { stroke: var(--linea); stroke-width: 1; }
+  .g-ico { font-size: 18px; }
+  .dc-dias .fila { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 8px 2px; border-bottom: 1px solid var(--linea); font-size: 16px; }
+  .dc-dias .n { width: 110px; }
+  .dc-dias .i { width: 40px; font-size: 22px; }
+  .dc-dias .ll { width: 120px; color: #6fb3e0; font-size: 14px; }
+  .dc-dias .rango { -webkit-flex: 1; flex: 1; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+  .dc-dias .rango .mn { width: 40px; text-align: right; color: var(--muted); }
+  .dc-dias .rango .mx { width: 40px; }
+  .dc-dias .barra { -webkit-flex: 1; flex: 1; height: 6px; background: var(--linea); border-radius: 3px; margin: 0 10px; position: relative; }
+  .dc-dias .barra b { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: linear-gradient(90deg, #6fb3e0, #f2a541); }
+  @media (orientation: portrait) { .clima-caja { width: auto; } .dc-tile { width: calc(50% - 10px); } }
   .recs { margin-top: 16px; border-top: 1px solid var(--linea); padding-top: 12px; }
   .recs .titulo { margin-bottom: 8px; }
   .rec { font-size: 16px; line-height: 1.3; color: var(--suave); margin-bottom: 8px; padding-left: 30px; position: relative; }
@@ -206,7 +245,7 @@
     <div id="musica" class="card">
       <div id="ytCaja"><div id="ytPlayer"></div></div>
       <div id="infoMusica">
-        <div id="sonando">Toca 🔍 para buscar música<span id="version">v10</span></div>
+        <div id="sonando">Toca 🔍 para buscar música<span id="version">v11</span></div>
         <div id="barra"><div id="progreso"></div></div>
       </div>
       <button id="btnCerrar" type="button" class="sec" aria-label="Cerrar reproductor">✕</button>
@@ -244,6 +283,14 @@
 </div>
 
 <!-- Ventana: nota -->
+<!-- Ventana: detalle del clima -->
+<div id="modalClima" class="modal">
+  <div class="caja grande clima-caja">
+    <div class="cab"><div class="titulo" id="tituloDetalleClima">Clima</div><button class="icono cerrar" type="button">✕</button></div>
+    <div id="detalleClima" class="detalle-clima"></div>
+  </div>
+</div>
+
 <div id="modalNota" class="modal">
   <div class="caja">
     <div class="cab"><div class="titulo" id="tituloNota">Nueva nota</div><button class="icono cerrar" type="button">✕</button></div>
@@ -376,11 +423,14 @@ function codigo(c) { return CODIGOS[c] || ['🌡', '']; }
 
 function cargarClima() {
   var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + CONFIG.lat + '&longitude=' + CONFIG.lon +
-    '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m' +
-    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,wind_speed_10m_max' +
-    '&timezone=' + encodeURIComponent(CONFIG.zonaHoraria) + '&forecast_days=6';
-  $('climaTitulo').innerHTML = 'Clima · ' + esc(CONFIG.ciudad);
+    '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,precipitation' +
+    '&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code' +
+    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,uv_index_max,wind_speed_10m_max,sunrise,sunset' +
+    '&timezone=' + encodeURIComponent(CONFIG.zonaHoraria) + '&forecast_days=7';
+  $('climaTitulo').innerHTML = 'Clima · ' + esc(CONFIG.ciudad) + ' <span class="mas">Ver detalle ›</span>';
   pedirJSON(url, function (d) {
+    ultimoClima = d;
+    if ($('modalClima').className.indexOf('abierto') >= 0) pintarDetalleClima();
     var c = d.current, dd = d.daily, info = codigo(c.weather_code);
     var html = '<div class="ahora"><div class="ico">' + info[0] + '</div><div>' +
       '<div class="temp">' + Math.round(c.temperature_2m) + '°</div>' +
@@ -388,7 +438,7 @@ function cargarClima() {
       '<div class="detalle">Sensación ' + Math.round(c.apparent_temperature) + '° · Humedad ' +
       c.relative_humidity_2m + '% · Viento ' + Math.round(c.wind_speed_10m) + ' km/h</div>' +
       '<div class="pron">';
-    for (var i = 1; i < dd.time.length; i++) {
+    for (var i = 1; i < Math.min(dd.time.length, 6); i++) {
       var p = dd.time[i].split('-');
       var f = new Date(+p[0], +p[1] - 1, +p[2]);
       var lluvia = dd.precipitation_probability_max ? dd.precipitation_probability_max[i] : null;
@@ -400,7 +450,7 @@ function cargarClima() {
         '</div>';
     }
     html += '</div>';
-    var recs = recomendaciones(c, dd);
+    var recs = recomendaciones(c, dd).slice(0, 3); // en la tarjeta caben 3; el detalle muestra todas
     if (recs.length) {
       html += '<div class="recs"><div class="titulo">Recomendaciones</div>';
       for (var r = 0; r < recs.length; r++) html += '<div class="rec"><span class="ri">' + recs[r][0] + '</span>' + recs[r][1] + '</div>';
@@ -447,6 +497,129 @@ function recomendaciones(c, dd) {
 
   if (!out.length) out.push(['👌', 'Clima agradable: buen día para estar al aire libre.']);
   return out.slice(0, 4);
+}
+
+/* ---------- Detalle del clima (ventana emergente) ---------- */
+var ultimoClima = null;
+
+function rumbo(g) {
+  var r = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+  return r[Math.round(((g % 360) / 45)) % 8];
+}
+function horaDe(iso) { return iso ? iso.split('T')[1].slice(0, 5) : '--'; }
+function nivelUV(uv) {
+  if (uv == null) return '';
+  return uv < 3 ? 'Bajo' : uv < 6 ? 'Moderado' : uv < 8 ? 'Alto' : uv < 11 ? 'Muy alto' : 'Extremo';
+}
+
+$('clima').addEventListener('click', function () {
+  abrirModal('modalClima');
+  pintarDetalleClima();
+}, false);
+
+function pintarDetalleClima() {
+  var caja = $('detalleClima');
+  $('tituloDetalleClima').innerHTML = 'Clima · ' + esc(CONFIG.ciudad);
+  if (!ultimoClima) { caja.innerHTML = '<div class="estado">Todavía no hay datos del clima. Reintento en unos minutos.</div>'; return; }
+  var d = ultimoClima, c = d.current, dd = d.daily, hh = d.hourly, info = codigo(c.weather_code);
+
+  // Arriba: ahora
+  var html = '<div class="dc-top"><div class="ico">' + info[0] + '</div><div><div class="t">' + Math.round(c.temperature_2m) + '°</div>' +
+    '<div class="d">' + info[1] + '</div></div>' +
+    '<div class="mm">Máx. ' + Math.round(dd.temperature_2m_max[0]) + '° · Mín. ' + Math.round(dd.temperature_2m_min[0]) + '°<br>' +
+    '🌅 ' + horaDe(dd.sunrise[0]) + ' · 🌇 ' + horaDe(dd.sunset[0]) + '</div></div>';
+
+  // Indicadores
+  var uv = c.uv_index != null ? c.uv_index : null;
+  var tiles = [
+    ['Sensación térmica', Math.round(c.apparent_temperature) + '°', Math.round(c.apparent_temperature) < Math.round(c.temperature_2m) ? 'Se siente más fresco' : (Math.round(c.apparent_temperature) > Math.round(c.temperature_2m) ? 'Se siente más cálido' : 'Igual a la real')],
+    ['Probabilidad de lluvia', (dd.precipitation_probability_max[0] || 0) + '%', 'Hoy · ' + (dd.precipitation_sum ? (Math.round(dd.precipitation_sum[0] * 10) / 10) : 0) + ' mm previstos'],
+    ['Humedad', c.relative_humidity_2m + '%', ''],
+    ['Viento', Math.round(c.wind_speed_10m) + ' km/h', 'Desde el ' + rumbo(c.wind_direction_10m) + (c.wind_gusts_10m ? ' · ráfagas ' + Math.round(c.wind_gusts_10m) : '')],
+    ['Índice UV', uv != null ? Math.round(uv) : '–', nivelUV(uv) + (dd.uv_index_max ? ' · máx. hoy ' + Math.round(dd.uv_index_max[0]) : '')],
+    ['Lluvia ahora', (c.precipitation || 0) + ' mm', c.precipitation > 0 ? 'Está lloviendo' : 'Sin lluvia']
+  ];
+  html += '<div class="dc-grid">';
+  for (var t = 0; t < tiles.length; t++) {
+    html += '<div class="dc-tile"><div class="k">' + tiles[t][0] + '</div><div class="v">' + tiles[t][1] + '</div>' +
+      (tiles[t][2] ? '<div class="s">' + tiles[t][2] + '</div>' : '') + '</div>';
+  }
+  html += '</div>';
+
+  // Gráfico de las próximas 24 horas
+  html += '<div class="dc-sec">Próximas 24 horas</div>' +
+    '<div class="dc-leyenda"><span><i style="background:var(--acento)"></i>Temperatura</span>' +
+    '<span><i style="background:var(--muted)"></i>Sensación térmica</span>' +
+    '<span><i style="background:#4a90d9"></i>Prob. de lluvia</span></div>' +
+    graficoHoras(hh, c.time);
+
+  // Recomendaciones completas
+  var recs = recomendaciones(c, dd);
+  if (recs.length) {
+    html += '<div class="dc-sec">Recomendaciones</div><div class="recs dc-recs">';
+    for (var r = 0; r < recs.length; r++) html += '<div class="rec"><span class="ri">' + recs[r][0] + '</span>' + recs[r][1] + '</div>';
+    html += '</div>';
+  }
+
+  // Próximos días
+  html += '<div class="dc-sec">Próximos 7 días</div><div class="dc-dias">';
+  var minT = Math.min.apply(null, dd.temperature_2m_min), maxT = Math.max.apply(null, dd.temperature_2m_max);
+  for (var i = 0; i < dd.time.length; i++) {
+    var p = dd.time[i].split('-'), f = new Date(+p[0], +p[1] - 1, +p[2]);
+    var nombre = i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : DIAS_LARGO[f.getDay()].charAt(0).toUpperCase() + DIAS_LARGO[f.getDay()].slice(1);
+    var mn = dd.temperature_2m_min[i], mx = dd.temperature_2m_max[i];
+    var izq = ((mn - minT) / (maxT - minT || 1)) * 100, ancho = ((mx - mn) / (maxT - minT || 1)) * 100;
+    var ll = dd.precipitation_probability_max[i] || 0;
+    html += '<div class="fila"><div class="n">' + nombre + '</div><div class="i">' + codigo(dd.weather_code[i])[0] + '</div>' +
+      '<div class="ll">' + (ll >= 10 ? '💧' + ll + '%' + (dd.precipitation_sum[i] ? ' · ' + (Math.round(dd.precipitation_sum[i] * 10) / 10) + ' mm' : '') : '') + '</div>' +
+      '<div class="rango"><span class="mn">' + Math.round(mn) + '°</span><div class="barra"><b style="left:' + izq + '%;width:' + Math.max(ancho, 4) + '%"></b></div>' +
+      '<span class="mx">' + Math.round(mx) + '°</span></div></div>';
+  }
+  html += '</div>';
+  caja.innerHTML = html;
+}
+
+// Dibuja en SVG la temperatura, la sensación térmica y la probabilidad de lluvia hora a hora
+function graficoHoras(hh, ahoraIso) {
+  // Desde la hora actual (las horas vienen como "AAAA-MM-DDTHH:00")
+  var inicio = 0, actual = (ahoraIso || '').slice(0, 13);
+  for (var k = 0; k < hh.time.length; k++) { if (hh.time[k].slice(0, 13) >= actual) { inicio = k; break; } }
+  var n = Math.min(25, hh.time.length - inicio);
+  if (n < 2) return '';
+  var W = 680, H = 250, izq = 14, der = 14, arriba = 52, abajoT = 150, lluviaTop = 175, lluviaAlto = 45;
+  var paso = (W - izq - der) / (n - 1);
+  var temps = [], sens = [];
+  for (var i = 0; i < n; i++) { temps.push(hh.temperature_2m[inicio + i]); sens.push(hh.apparent_temperature[inicio + i]); }
+  var lo = Math.min(Math.min.apply(null, temps), Math.min.apply(null, sens)) - 1;
+  var hi = Math.max(Math.max.apply(null, temps), Math.max.apply(null, sens)) + 1;
+  function x(i) { return izq + i * paso; }
+  function y(v) { return abajoT - ((v - lo) / (hi - lo || 1)) * (abajoT - arriba); }
+
+  // Contenedor con proporción fija: evita el error de altura de los SVG en el Safari antiguo
+  var s = '<div class="g-marco" style="padding-bottom:' + (H / W * 100).toFixed(2) + '%"><svg class="grafico" viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg">';
+  // Barras de probabilidad de lluvia
+  for (i = 0; i < n; i++) {
+    var pr = hh.precipitation_probability[inicio + i] || 0;
+    var alto = (pr / 100) * lluviaAlto;
+    if (pr > 0) s += '<rect class="g-barra" x="' + (x(i) - paso * 0.35) + '" y="' + (lluviaTop + lluviaAlto - alto) + '" width="' + (paso * 0.7) + '" height="' + alto + '" rx="2"/>';
+    if (pr >= 20 && i % 3 === 0) s += '<text class="g-lluvia" x="' + x(i) + '" y="' + (lluviaTop + lluviaAlto - alto - 3) + '" text-anchor="middle">' + pr + '%</text>';
+  }
+  s += '<line class="g-linea" x1="' + izq + '" x2="' + (W - der) + '" y1="' + (lluviaTop + lluviaAlto) + '" y2="' + (lluviaTop + lluviaAlto) + '"/>';
+  // Área y líneas
+  var pts = '', ptsS = '';
+  for (i = 0; i < n; i++) { pts += (i ? ' ' : '') + x(i).toFixed(1) + ',' + y(temps[i]).toFixed(1); ptsS += (i ? ' ' : '') + x(i).toFixed(1) + ',' + y(sens[i]).toFixed(1); }
+  s += '<polygon class="g-area" points="' + x(0) + ',' + abajoT + ' ' + pts + ' ' + x(n - 1) + ',' + abajoT + '"/>';
+  s += '<polyline class="g-sens" points="' + ptsS + '"/>';
+  s += '<polyline class="g-temp" points="' + pts + '"/>';
+  // Etiquetas cada 3 horas: ícono, temperatura y hora
+  for (i = 0; i < n; i += 3) {
+    var hora = hh.time[inicio + i].slice(11, 13);
+    s += '<text class="g-ico" x="' + x(i) + '" y="20" text-anchor="middle">' + codigo(hh.weather_code[inicio + i])[0] + '</text>';
+    s += '<text class="g-txt" x="' + x(i) + '" y="' + (y(temps[i]) - 9) + '" text-anchor="middle">' + Math.round(temps[i]) + '°</text>';
+    s += '<text class="g-txt2" x="' + x(i) + '" y="' + (H - 4) + '" text-anchor="' + (i === 0 ? 'start' : 'middle') + '">' + (i === 0 ? 'Ahora' : (+hora) + ' h') + '</text>';
+  }
+  s += '</svg></div>';
+  return s;
 }
 
 /* ---------- Agenda (Google Calendar vía Apps Script, JSONP) ---------- */
@@ -985,7 +1158,7 @@ $('buscador').addEventListener('submit', function (ev) {
 function abrirModal(id) { $(id).className = 'modal abierto'; }
 function cerrarModal(id) { $(id).className = 'modal'; }
 (function () {
-  var modales = ['modalBuscar', 'modalTema', 'modalNota'];
+  var modales = ['modalBuscar', 'modalTema', 'modalNota', 'modalClima'];
   for (var i = 0; i < modales.length; i++) {
     (function (id) {
       $(id).addEventListener('click', function (ev) {
