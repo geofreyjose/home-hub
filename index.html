@@ -91,6 +91,11 @@
   .postit:nth-child(even) { -webkit-transform: rotate(1.2deg); transform: rotate(1.2deg); }
   .postit.nueva { background: transparent; border: 2px dashed var(--muted); color: var(--muted); box-shadow: none;
     -webkit-transform: none; transform: none; font-size: 34px; text-align: center; line-height: 72px; font-family: inherit; }
+  .postit.recordatorio { background: #ffffff; border-top: 6px solid #f2a541; padding-top: 7px; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+  .postit.recordatorio .rt { -webkit-flex: 1; flex: 1; overflow: hidden; }
+  .postit.recordatorio .rf { font-size: 12px; color: #7a5a1e; font-family: -apple-system, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .postit.recordatorio.vencido { border-top-color: #e0543b; }
+  .postit.recordatorio.vencido .rf { color: #c0392b; font-weight: 600; }
   .c-amarillo { background: #fff1a1; } .c-rosa { background: #ffc9d9; } .c-verde { background: #c9efc0; } .c-azul { background: #c5e3ff; }
 
   /* Reproductor compacto */
@@ -195,13 +200,13 @@
       <div id="eventos" class="estado">Cargando…</div>
     </div>
     <div id="notas" class="card">
-      <div class="titulo">Notas</div>
+      <div class="titulo" id="tituloNotas">Notas</div>
       <div id="listaNotas"></div>
     </div>
     <div id="musica" class="card">
       <div id="ytCaja"><div id="ytPlayer"></div></div>
       <div id="infoMusica">
-        <div id="sonando">Toca 🔍 para buscar música<span id="version">v8</span></div>
+        <div id="sonando">Toca 🔍 para buscar música<span id="version">v10</span></div>
         <div id="barra"><div id="progreso"></div></div>
       </div>
       <button id="btnCerrar" type="button" class="sec" aria-label="Cerrar reproductor">✕</button>
@@ -447,6 +452,29 @@ function recomendaciones(c, dd) {
 /* ---------- Agenda (Google Calendar vía Apps Script, JSONP) ---------- */
 var claveAgenda = leerHash('clave') || leer('claveAgenda');
 if (leerHash('clave')) guardar('claveAgenda', leerHash('clave'));
+
+// Llama al script de Google con JSONP (funciona en el Safari de iOS 12 sin problemas de permisos entre sitios)
+function llamarScript(params, ok, falla) {
+  if (!CONFIG.agendaUrl || !claveAgenda) { falla('sin conectar'); return; }
+  var nombre = 'cbScript' + new Date().getTime() + Math.floor(Math.random() * 1000);
+  var s = document.createElement('script');
+  var limpio = false;
+  function limpiar() {
+    if (limpio) return; limpio = true;
+    try { delete window[nombre]; } catch (e) { window[nombre] = undefined; }
+    if (s.parentNode) s.parentNode.removeChild(s);
+  }
+  var reloj = setTimeout(function () { limpiar(); falla('tiempo agotado'); }, 15000);
+  window[nombre] = function (d) {
+    clearTimeout(reloj); limpiar();
+    if (d && d.error && !d.notes) falla(d.error); else ok(d);
+  };
+  s.onerror = function () { clearTimeout(reloj); limpiar(); falla('sin conexión'); };
+  var q = '?key=' + encodeURIComponent(claveAgenda) + '&callback=' + nombre;
+  for (var k in params) q += '&' + k + '=' + encodeURIComponent(params[k]);
+  s.src = CONFIG.agendaUrl + q;
+  document.body.appendChild(s);
+}
 
 function cargarAgenda() {
   var caja = $('eventos');
@@ -1006,16 +1034,81 @@ $('temas').addEventListener('click', function (ev) {
 }, false);
 $('btnTema').addEventListener('click', function () { abrirModal('modalTema'); }, false);
 
-/* ---------- Notas post-it (se guardan en este iPad) ---------- */
+/* ---------- Notas post-it (se sincronizan con Google si la agenda está conectada; si no, quedan en este iPad) ---------- */
 var COLORES = ['amarillo', 'rosa', 'verde', 'azul'];
 var notas = [];
 try { notas = JSON.parse(leer('notas') || '[]'); } catch (e) { notas = []; }
 var notaEditando = null, colorElegido = 'amarillo';
 
 function guardarNotas() { guardar('notas', JSON.stringify(notas)); }
+function notasEnLinea() { return !!(CONFIG.agendaUrl && claveAgenda); }
+function estadoNotas(txt) { $('tituloNotas').innerHTML = 'Notas' + (txt ? ' <span class="estado">· ' + txt + '</span>' : ''); }
+
+// Trae las notas desde Google. La primera vez, si allá no hay ninguna, sube las que ya existían en este iPad.
+function cargarNotas() {
+  if (!notasEnLinea()) return;
+  llamarScript({ action: 'notes' }, function (d) {
+    var remotas = d.notes || [];
+    if (!remotas.length && notas.length && !leer('notasSubidas')) {
+      guardar('notasSubidas', '1');
+      subirNotasLocales(notas.slice(0));
+      return;
+    }
+    if ($('modalNota').className.indexOf('abierto') < 0) {
+      notas = remotas; guardarNotas();
+      recordatorios = d.reminders || [];
+      guardar('recordatorios', JSON.stringify(recordatorios));
+      pintarNotas();
+    }
+    estadoNotas('');
+  }, function () { estadoNotas('sin conexión'); });
+}
+function subirNotasLocales(pendientes) {
+  if (!pendientes.length) { cargarNotas(); return; }
+  var n = pendientes.shift();
+  llamarScript({ action: 'add', text: n.texto, color: n.color }, function () { subirNotasLocales(pendientes); },
+    function () { estadoNotas('sin conexión'); });
+}
+// Envía un cambio a Google; mientras tanto el cambio ya se ve en pantalla
+function enviarCambioNota(params) {
+  if (!notasEnLinea()) return;
+  estadoNotas('guardando…');
+  llamarScript(params, function (d) {
+    notas = d.notes || notas; guardarNotas(); pintarNotas(); estadoNotas('');
+  }, function () { estadoNotas('sin conexión, no se guardó en la nube'); });
+}
+
+// Recordatorios que envía el iPhone (solo lectura en el panel)
+var recordatorios = [];
+try { recordatorios = JSON.parse(leer('recordatorios') || '[]'); } catch (e) { recordatorios = []; }
+
+function fechaRecordatorio(iso) {
+  if (!iso) return '';
+  var d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  var hoy = new Date(), man = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + 1);
+  var dia = mismoDia(d, hoy) ? 'Hoy' : mismoDia(d, man) ? 'Mañana' : DIAS[d.getDay()] + ' ' + d.getDate() + ' ' + MESES[d.getMonth()];
+  var conHora = d.getHours() !== 0 || d.getMinutes() !== 0;
+  return dia + (conHora ? ' · ' + dos(d.getHours()) + ':' + dos(d.getMinutes()) : '');
+}
 
 function pintarNotas() {
   var html = '';
+  var r = recordatorios.slice(0);
+  // Primero los que tienen fecha (los más próximos arriba), después los sin fecha
+  r.sort(function (a, b) {
+    if (!a.fecha && !b.fecha) return 0;
+    if (!a.fecha) return 1;
+    if (!b.fecha) return -1;
+    return new Date(a.fecha) - new Date(b.fecha);
+  });
+  var ahora = new Date();
+  for (var j = 0; j < r.length; j++) {
+    var vencido = r[j].fecha && new Date(r[j].fecha) < ahora;
+    html += '<div class="postit recordatorio' + (vencido ? ' vencido' : '') + '" data-nota="rec">' +
+      '<div class="rt">' + esc(r[j].titulo) + '</div>' +
+      '<div class="rf">🔔 ' + (fechaRecordatorio(r[j].fecha) || 'Recordatorio') + '</div></div>';
+  }
   for (var i = 0; i < notas.length; i++) {
     html += '<div class="postit c-' + notas[i].color + '" data-nota="' + notas[i].id + '">' +
       esc(notas[i].texto).replace(/\n/g, '<br>') + '</div>';
@@ -1051,6 +1144,11 @@ $('listaNotas').addEventListener('click', function (ev) {
   while (el && el !== this && !el.getAttribute('data-nota')) el = el.parentNode;
   if (!el || el === this) return;
   var id = el.getAttribute('data-nota');
+  if (id === 'rec') {
+    estadoNotas('los 🔔 se completan en Recordatorios del iPhone');
+    setTimeout(function () { estadoNotas(''); }, 4000);
+    return;
+  }
   abrirNota(id === 'nueva' ? null : id);
 }, false);
 
@@ -1062,8 +1160,13 @@ $('colores').addEventListener('click', function (ev) {
 $('btnGuardarNota').addEventListener('click', function () {
   var texto = $('textoNota').value.replace(/^\s+|\s+$/g, '');
   if (!texto) { cerrarModal('modalNota'); return; }
-  if (notaEditando) { notaEditando.texto = texto; notaEditando.color = colorElegido; }
-  else notas.push({ id: 'n' + new Date().getTime(), texto: texto, color: colorElegido });
+  if (notaEditando) {
+    notaEditando.texto = texto; notaEditando.color = colorElegido;
+    enviarCambioNota({ action: 'edit', id: notaEditando.id, text: texto, color: colorElegido });
+  } else {
+    notas.push({ id: 'tmp' + new Date().getTime(), texto: texto, color: colorElegido });
+    enviarCambioNota({ action: 'add', text: texto, color: colorElegido });
+  }
   guardarNotas(); pintarNotas();
   $('textoNota').blur();
   cerrarModal('modalNota');
@@ -1076,6 +1179,7 @@ $('btnBorrarNota').addEventListener('click', function () {
   var resto = [];
   for (var i = 0; i < notas.length; i++) if (notas[i] !== notaEditando) resto.push(notas[i]);
   notas = resto;
+  enviarCambioNota({ action: 'del', id: notaEditando.id });
   guardarNotas(); pintarNotas();
   $('textoNota').blur();
   cerrarModal('modalNota');
@@ -1166,6 +1270,8 @@ cargarAgenda();
 setInterval(actualizarReloj, 1000);
 setInterval(cargarClima, 30 * 60 * 1000);
 setInterval(cargarAgenda, 10 * 60 * 1000);
+cargarNotas();
+setInterval(cargarNotas, 60 * 1000); // las notas agregadas desde el iPhone aparecen en menos de un minuto
 </script>
 </body>
 </html>
