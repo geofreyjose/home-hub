@@ -152,6 +152,7 @@
   #barra { height: 3px; background: var(--linea); border-radius: 2px; margin-top: 8px; }
   #progreso { height: 3px; width: 0; background: var(--acento); border-radius: 2px; }
   #musica button { width: 50px; height: 46px; padding: 0; margin-left: 6px; font-size: 19px; }
+  #musica #btnBuscar { width: auto; padding: 0 16px; background: #cc1f1f; color: #fff; font-size: 17px; font-weight: 600; white-space: nowrap; }
   #version { font-size: 11px; color: var(--muted); opacity: .6; margin-left: 6px; }
 
   /* Ventanas emergentes */
@@ -245,11 +246,11 @@
     <div id="musica" class="card">
       <div id="ytCaja"><div id="ytPlayer"></div></div>
       <div id="infoMusica">
-        <div id="sonando">Toca 🔍 para buscar música<span id="version">v11.4</span></div>
+        <div id="sonando">Toca «YouTube» para buscar música<span id="version">v12</span></div>
         <div id="barra"><div id="progreso"></div></div>
       </div>
       <button id="btnCerrar" type="button" class="sec" aria-label="Cerrar reproductor">✕</button>
-      <button id="btnBuscar" type="button" aria-label="Buscar">🔍</button>
+      <button id="btnBuscar" type="button" aria-label="Buscar en YouTube">🔍 YouTube</button>
       <button id="btnPlay" type="button" aria-label="Reproducir">▶︎</button>
       <button id="btnSig" type="button" aria-label="Siguiente">⏭︎</button>
     </div>
@@ -259,7 +260,7 @@
 <!-- Ventana: búsqueda de música -->
 <div id="modalBuscar" class="modal">
   <div class="caja grande">
-    <div class="cab"><div class="titulo">Buscar música</div><button class="icono cerrar" type="button">✕</button></div>
+    <div class="cab"><div class="titulo">Buscar en YouTube</div><button class="icono cerrar" type="button">✕</button></div>
     <form id="buscador">
       <input id="q" type="search" placeholder="Buscar en YouTube o pegar un enlace…" autocomplete="off" autocorrect="off">
       <button type="submit">Buscar</button>
@@ -1111,7 +1112,7 @@ function cerrarReproductor() {
   marcarActivo();
   $('btnPlay').innerHTML = '▶︎';
   $('progreso').style.width = '0';
-  $('sonando').innerHTML = 'Toca 🔍 para buscar música';
+  $('sonando').innerHTML = 'Toca «YouTube» para buscar música';
   mostrarMiniYT(false);
 }
 $('btnCerrar').addEventListener('click', cerrarReproductor, false);
