@@ -245,7 +245,7 @@
     <div id="musica" class="card">
       <div id="ytCaja"><div id="ytPlayer"></div></div>
       <div id="infoMusica">
-        <div id="sonando">Toca 🔍 para buscar música<span id="version">v11</span></div>
+        <div id="sonando">Toca 🔍 para buscar música<span id="version">v11.4</span></div>
         <div id="barra"><div id="progreso"></div></div>
       </div>
       <button id="btnCerrar" type="button" class="sec" aria-label="Cerrar reproductor">✕</button>
@@ -322,7 +322,7 @@ var CONFIG = {
   // La clave NO va aquí: va al final de la dirección del panel, así:
   //   https://TU-USUARIO.github.io/panel-casa/#clave=TU-CLAVE
   agendaUrl: 'https://script.google.com/macros/s/AKfycbzFbjlnMH9TtYRB--FnLl8ciKCb0WQEmiEXEKtZIkcFgTerqzpk973AWyZtQx_ZcUXt/exec',
-  agendaDias: 14,
+  agendaDias: 30,
 
   // Servidores para el audio de YouTube. Se prueban en orden; si uno falla, pasa al siguiente.
   // Lista actualizada de Piped: https://github.com/TeamPiped/documentation/blob/main/content/docs/public-instances/index.md
@@ -1219,7 +1219,7 @@ function estadoNotas(txt) { $('tituloNotas').innerHTML = 'Notas' + (txt ? ' <spa
 
 // Trae las notas desde Google. La primera vez, si allá no hay ninguna, sube las que ya existían en este iPad.
 function cargarNotas() {
-  if (!notasEnLinea()) return;
+  if (!notasEnLinea()) { estadoNotas('solo en este equipo (abre el panel con #clave=… para compartirlas)'); return; }
   llamarScript({ action: 'notes' }, function (d) {
     var remotas = d.notes || [];
     if (!remotas.length && notas.length && !leer('notasSubidas')) {
@@ -1444,7 +1444,13 @@ setInterval(actualizarReloj, 1000);
 setInterval(cargarClima, 30 * 60 * 1000);
 setInterval(cargarAgenda, 10 * 60 * 1000);
 cargarNotas();
-setInterval(cargarNotas, 60 * 1000); // las notas agregadas desde el iPhone aparecen en menos de un minuto
+setInterval(cargarNotas, 60 * 60 * 1000); // revisa notas y recordatorios nuevos cada hora
+// Al volver a la página (otra pestaña, pantalla que se enciende) se actualiza al instante
+document.addEventListener('visibilitychange', function () { if (!document.hidden) { cargarNotas(); } }, false);
+window.addEventListener('focus', cargarNotas, false);
+window.addEventListener('pageshow', cargarNotas, false);
+// Tocar el título "Notas" también fuerza la actualización
+$('tituloNotas').addEventListener('click', function () { estadoNotas('actualizando…'); cargarNotas(); }, false);
 </script>
 </body>
 </html>
